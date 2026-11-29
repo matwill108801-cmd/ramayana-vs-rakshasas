@@ -526,6 +526,29 @@ body {
   min-width: 0;
 }
 
+.seed-bank.sandbox-bank {
+  gap: 4px;
+}
+
+.seed-bank.sandbox-bank .seed {
+  min-width: 62px;
+  padding: 3px 4px;
+}
+
+.seed.seed-enemy {
+  border-color: #7a3030;
+  background: linear-gradient(180deg, #3a1818, #241010);
+}
+
+.seed.seed-enemy .seed-cost {
+  color: #e07070;
+}
+
+.seed.seed-enemy.selected {
+  border-color: #e07070;
+  box-shadow: 0 0 0 2px rgba(224, 112, 112, 0.45);
+}
+
 .seed {
   position: relative;
   display: flex;

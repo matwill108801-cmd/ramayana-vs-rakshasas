@@ -475,6 +475,18 @@
     return spawns;
   }
 
+  const SANDBOX_ENEMIES = [
+    "spirit",
+    "rakshasa",
+    "asura",
+    "armored",
+    "kumbha",
+    "indrajit",
+    "ravana",
+    "sandClone",
+    "boulder",
+  ];
+
   function buildLevels(mode = "campaign") {
     if (mode === "sandbox") {
       return [
@@ -482,15 +494,8 @@
           id: 99,
           name: "Песочница",
           sandbox: true,
-          preSpawns: [
-            [2500, "spirit", "random"],
-            [5200, "armored", "random"],
-            [7800, "spirit", "random"],
-          ],
-          waves: [
-            { label: "Волна 1", spawns: buildPointWave(10, 0, 12, 22, false) },
-            { label: "Волна 2", spawns: buildPointWave(10, 1, 22, 38, true) },
-          ],
+          preSpawns: [],
+          waves: [{ label: "Песочница", spawns: [] }],
         },
       ];
     }
@@ -573,6 +578,7 @@
     paused: false,
     karatals: 50,
     selected: null,
+    selectedEnemy: null,
     shovelMode: false,
     heroes: [],
     enemies: [],
@@ -615,6 +621,7 @@
     bank: document.getElementById("seed-bank"),
     field: document.getElementById("battlefield"),
     karatalCount: document.getElementById("karatal-count"),
+    waveLabel: document.getElementById("wave-label"),
     waveNum: document.getElementById("wave-num"),
     waveTotal: document.getElementById("wave-total"),
     levelLabel: document.getElementById("level-label"),
@@ -713,21 +720,47 @@
     if (els.levelLabel) {
       els.levelLabel.textContent = "";
     }
-    els.waveNum.textContent = Math.min(state.waveInLevel + 1, wavesInLevel);
-    els.waveTotal.textContent = wavesInLevel;
-    const p = state.totalEnemiesPlanned
-      ? (state.enemiesKilled / state.totalEnemiesPlanned) * 100
-      : 0;
-    els.progress.style.width = `${Math.min(100, p)}%`;
+    if (state.sandboxMode) {
+      if (els.waveLabel) els.waveLabel.textContent = "Песочница";
+      els.waveNum.textContent = "∞";
+      els.waveTotal.textContent = "∞";
+      els.progress.style.width = "0%";
+    } else {
+      if (els.waveLabel) els.waveLabel.textContent = "Волна";
+      els.waveNum.textContent = Math.min(state.waveInLevel + 1, wavesInLevel);
+      els.waveTotal.textContent = wavesInLevel;
+      const p = state.totalEnemiesPlanned
+        ? (state.enemiesKilled / state.totalEnemiesPlanned) * 100
+        : 0;
+      els.progress.style.width = `${Math.min(100, p)}%`;
+    }
 
     document.querySelectorAll(".seed").forEach((el) => {
-      const h = HEROES[el.dataset.id];
-      if (!h) return;
+      const kind = el.dataset.kind || "hero";
+      const id = el.dataset.id;
       const now = performance.now();
       const until = el._cooldownUntil || 0;
-      const cooling = now < until;
-      const locked =
-        state.dialogueOpen || state.paused || state.karatals < h.cost || cooling;
+      const cooling = !state.sandboxMode && now < until;
+
+      if (kind === "enemy") {
+        const locked = state.dialogueOpen || state.paused;
+        el.classList.toggle("disabled", locked);
+        el.classList.toggle("cooling", false);
+        el.classList.toggle(
+          "selected",
+          state.selectedEnemy === id && !state.shovelMode
+        );
+        el.style.setProperty("--cd", "0%");
+        const cdLabel = el.querySelector(".seed-cd-label");
+        if (cdLabel) cdLabel.textContent = "";
+        return;
+      }
+
+      const h = HEROES[id];
+      if (!h) return;
+      const locked = state.sandboxMode
+        ? state.dialogueOpen || state.paused
+        : state.dialogueOpen || state.paused || state.karatals < h.cost || cooling;
       el.classList.toggle("disabled", locked);
       el.classList.toggle("cooling", cooling);
       el.classList.toggle("selected", state.selected === h.id && !state.shovelMode);
@@ -757,8 +790,71 @@
     return pre + lvl.waves.reduce((wSum, w) => wSum + w.spawns.length, 0);
   }
 
+  function clearSeedSelection() {
+    state.selected = null;
+    state.selectedEnemy = null;
+    state.shovelMode = false;
+    els.shovel?.classList.remove("active");
+  }
+
+  function addBankSeed({ kind, id, name, sprite, costLabel, title }) {
+    const el = document.createElement("div");
+    el.className = "seed" + (kind === "enemy" ? " seed-enemy" : "");
+    el.dataset.kind = kind;
+    el.dataset.id = id;
+    el.title = title || name;
+    el.innerHTML = `
+      ${spriteTag(sprite)}
+      <span class="seed-name">${name}</span>
+      <span class="seed-cost">${costLabel}</span>
+      <span class="seed-cd-label"></span>
+    `;
+    el.addEventListener("click", () => {
+      if (!state.running || state.paused) return;
+      state.shovelMode = false;
+      els.shovel.classList.remove("active");
+      if (kind === "enemy") {
+        state.selected = null;
+        state.selectedEnemy = state.selectedEnemy === id ? null : id;
+      } else {
+        state.selectedEnemy = null;
+        state.selected = state.selected === id ? null : id;
+      }
+      updateUI();
+    });
+    els.bank.appendChild(el);
+  }
+
   function buildBank() {
     els.bank.innerHTML = "";
+    els.bank.classList.toggle("sandbox-bank", !!state.sandboxMode);
+
+    if (state.sandboxMode) {
+      Object.values(HEROES).forEach((h) => {
+        addBankSeed({
+          kind: "hero",
+          id: h.id,
+          name: h.name,
+          sprite: h.sprite,
+          costLabel: "герой",
+          title: `${h.desc || h.name} · бесплатно в песочнице`,
+        });
+      });
+      SANDBOX_ENEMIES.forEach((id) => {
+        const e = ENEMIES[id];
+        if (!e) return;
+        addBankSeed({
+          kind: "enemy",
+          id: e.id,
+          name: e.name,
+          sprite: e.sprite,
+          costLabel: "враг",
+          title: `${e.desc || e.name} · клик по клетке`,
+        });
+      });
+      return;
+    }
+
     const team =
       state.selectedTeam?.length > 0
         ? state.selectedTeam
@@ -766,24 +862,14 @@
     team.forEach((id) => {
       const h = HEROES[id];
       if (!h) return;
-      const el = document.createElement("div");
-      el.className = "seed";
-      el.dataset.id = h.id;
-      el.title = `${h.desc || h.name} · КД ${formatCooldown(h.cooldown)}`;
-      el.innerHTML = `
-        ${spriteTag(h.sprite)}
-        <span class="seed-name">${h.name}</span>
-        <span class="seed-cost">◎ ${h.cost}</span>
-        <span class="seed-cd-label"></span>
-      `;
-      el.addEventListener("click", () => {
-        if (!state.running || state.paused) return;
-        state.shovelMode = false;
-        els.shovel.classList.remove("active");
-        state.selected = state.selected === h.id ? null : h.id;
-        updateUI();
+      addBankSeed({
+        kind: "hero",
+        id: h.id,
+        name: h.name,
+        sprite: h.sprite,
+        costLabel: `◎ ${h.cost}`,
+        title: `${h.desc || h.name} · КД ${formatCooldown(h.cooldown)}`,
       });
-      els.bank.appendChild(el);
     });
   }
 
@@ -891,6 +977,21 @@
     unit._animT = setTimeout(() => unit.el?.classList.remove(cls), ms);
   }
 
+  function findEnemyNearCell(row, col) {
+    const pos = cellCenter(row, col);
+    const reach = CELL_W() * 0.55;
+    return state.enemies
+      .filter((e) => !e.dead && e.row === row && Math.abs(e.x - pos.x) < reach)
+      .sort((a, b) => Math.abs(a.x - pos.x) - Math.abs(b.x - pos.x))[0];
+  }
+
+  function removeEnemy(enemy) {
+    if (!enemy || enemy.dead) return;
+    enemy.dead = true;
+    enemy.el?.remove();
+    state.enemies = state.enemies.filter((e) => e !== enemy);
+  }
+
   function onCellClick(row, col) {
     if (!state.running || state.paused || state.dialogueOpen) return;
     const slot = cells[row][col];
@@ -900,20 +1001,43 @@
         removeHero(slot.hero);
         state.shovelMode = false;
         els.shovel.classList.remove("active");
+        updateUI();
+        return;
       }
+      const nearEnemy = findEnemyNearCell(row, col);
+      if (nearEnemy) {
+        removeEnemy(nearEnemy);
+        state.shovelMode = false;
+        els.shovel.classList.remove("active");
+        updateUI();
+      }
+      return;
+    }
+
+    if (state.selectedEnemy) {
+      const pos = cellCenter(row, col);
+      spawnEnemy(state.selectedEnemy, row, { x: pos.x, y: pos.y });
+      // Keep enemy packet selected so you can spam-place like a real sandbox.
+      updateUI();
       return;
     }
 
     if (!state.selected || slot.hero) return;
     const def = HEROES[state.selected];
-    if (state.karatals < def.cost) return;
-    const seedEl = [...document.querySelectorAll(".seed")].find((e) => e.dataset.id === def.id);
-    if (seedEl && performance.now() < (seedEl._cooldownUntil || 0)) return;
+    if (!state.sandboxMode && state.karatals < def.cost) return;
+    const seedEl = [...document.querySelectorAll(".seed")].find(
+      (e) => e.dataset.kind !== "enemy" && e.dataset.id === def.id
+    );
+    if (!state.sandboxMode && seedEl && performance.now() < (seedEl._cooldownUntil || 0)) {
+      return;
+    }
 
-    state.karatals -= def.cost;
+    if (!state.sandboxMode) {
+      state.karatals -= def.cost;
+      if (seedEl) seedEl._cooldownUntil = performance.now() + def.cooldown;
+      state.selected = null;
+    }
     placeHero(def, row, col);
-    if (seedEl) seedEl._cooldownUntil = performance.now() + def.cooldown;
-    state.selected = null;
     updateUI();
     checkTutorialHeroPlaced();
   }
@@ -1657,7 +1781,8 @@
 
     updatePrepBanner(ts);
 
-    if (!state.betweenWaves && !state.won && !state.lost) {
+    // Sandbox is free placement — no scripted waves or win-by-clear.
+    if (!state.sandboxMode && !state.betweenWaves && !state.won && !state.lost) {
       if (state.waveInLevel === 0 && state.preWaveStarted && !state.waveBannerShown) {
         const elapsedIntro = ts - state.preWaveStartAt;
         state.preWaveSpawns.forEach((spawn, i) => {
@@ -2052,6 +2177,7 @@
       burns: [],
       karatals: 50,
       selected: null,
+      selectedEnemy: null,
       shovelMode: false,
       paused: false,
       dialogueOpen: false,
@@ -2080,7 +2206,7 @@
     const lvl = currentLevel();
     state.tutorial = !!lvl?.tutorial;
     // Same opening economy every level; later pressure is handled by waves, not start cash.
-    state.karatals = 100;
+    state.karatals = state.sandboxMode ? 9999 : 100;
     state.preWaveSpawns = lvl?.preSpawns ? [...lvl.preSpawns] : [];
     state.totalEnemiesPlanned = countLevelEnemies(lvl);
     document.querySelectorAll(".seed").forEach((el) => {
@@ -2119,11 +2245,28 @@
     state.sandboxMode = true;
     state.pendingLevelIndex = 0;
     state.levels = buildLevels("sandbox");
-    state.selectedTeam = ["rishi", "hanuman", "sugriva", "lakshmana", "rama"];
+    state.selectedTeam = Object.keys(HEROES);
+    state.selected = null;
+    state.selectedEnemy = null;
     els.title.classList.add("hidden");
     els.codex?.classList.add("hidden");
     els.levelSelect?.classList.add("hidden");
-    openHeroSelect();
+    els.heroSelect?.classList.add("hidden");
+    beginMatch();
+  }
+
+  function startSandboxSession() {
+    state.waveBannerShown = true;
+    state.prepUntil = 0;
+    state.betweenWaves = false;
+    state.preWaveSpawns = [];
+    state.preWaveStarted = false;
+    state.waveStart = performance.now();
+    state.karatals = 9999;
+    state.selected = null;
+    state.selectedEnemy = null;
+    showMsg("Песочница: ставь героев и врагов на клетки. Лопата убирает и тех и других.", 3200);
+    updateUI();
   }
 
   function refreshSandboxButton() {
@@ -2131,7 +2274,7 @@
     const unlocked = isCampaignComplete(loadProgress().maxCleared);
     els.sandboxBtn.classList.toggle("dim", !unlocked);
     els.sandboxBtn.title = unlocked
-      ? "Свободная битва без кампанийных ограничений"
+      ? "Свободная расстановка героев и врагов"
       : "Доступно после прохождения кампании";
   }
 
@@ -2348,14 +2491,15 @@
     els.overlay.classList.add("hidden");
     els.pauseMenu?.classList.add("hidden");
     resizeField();
-    buildBank();
     resetGame(state.pendingLevelIndex);
+    buildBank();
     state.running = true;
     requestAnimationFrame((ts) => {
       state.lastTs = ts;
       tick(ts);
     });
     if (state.tutorial) showDialogue(0);
+    else if (state.sandboxMode) startSandboxSession();
     else startWave();
   }
 
@@ -2559,6 +2703,7 @@
       if (!state.running || state.paused || state.dialogueOpen) return;
       state.shovelMode = !state.shovelMode;
       state.selected = null;
+      state.selectedEnemy = null;
       els.shovel.classList.toggle("active", state.shovelMode);
       updateUI();
     });

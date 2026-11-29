@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=15" />
+  <link rel="stylesheet" href="style.css?v=16" />
 </head>
 <body>
   <div id="boot-error" class="boot-error hidden" role="alert"></div>
@@ -52,7 +52,7 @@
       </button>
       <button type="button" id="sandbox-btn" class="menu-plaque">
         <span class="plaque-main">Песочница</span>
-        <span class="plaque-sub">после кампании</span>
+        <span class="plaque-sub">свободная расстановка</span>
       </button>
       <button type="button" id="save-btn" class="menu-plaque">
         <span class="plaque-main">Сохранение</span>
@@ -187,7 +187,7 @@
       <aside id="seed-bank" class="seed-bank"></aside>
       <div class="stats">
         <div class="wave-info">
-          Волна <span id="wave-num">1</span>/<span id="wave-total">2</span>
+          <span id="wave-label">Волна</span> <span id="wave-num">1</span>/<span id="wave-total">2</span>
         </div>
         <div class="progress-wrap">
           <div id="progress-fill"></div>
@@ -198,7 +198,7 @@
     </header>
 
     <main id="battlefield" class="battlefield" aria-label="Поле боя"></main>
-    <div id="shovel" class="shovel" title="Убрать героя"></div>
+    <div id="shovel" class="shovel" title="Убрать героя или врага"></div>
     <div id="message" class="message hidden"></div>
 
     <div id="dialogue" class="dialogue hidden">
@@ -213,8 +213,8 @@
     </div>
   </div>
 
-  <script src="sprites.js?v=15"></script>
-  <script src="game.js?v=15"></script>
+  <script src="sprites.js?v=16"></script>
+  <script src="game.js?v=16"></script>
   <noscript>Включи JavaScript, иначе игра не запустится.</noscript>
 </body>
 </html>
