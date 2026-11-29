@@ -898,6 +898,72 @@ body {
   font-weight: 700;
 }
 
+.save-panel {
+  width: min(560px, 96vw);
+}
+
+.save-block {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(106, 74, 32, 0.45);
+}
+
+.save-code {
+  width: 100%;
+  min-height: 76px;
+  resize: vertical;
+  margin: 6px 0 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(106, 74, 32, 0.7);
+  background: rgba(0, 0, 0, 0.28);
+  color: var(--cream);
+  font-family: "Noto Sans", sans-serif;
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.save-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.save-actions .btn,
+.save-restore-row .btn {
+  width: auto;
+  padding: 10px 16px;
+  font-size: 0.9rem;
+}
+
+.save-restore-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.save-label {
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+
+.save-select {
+  min-width: 160px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(106, 74, 32, 0.7);
+  background: #2a1a0c;
+  color: var(--cream);
+  font: inherit;
+}
+
+#save-feedback.ok {
+  color: #7dcf8a;
+}
+
 .level-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));

@@ -41,21 +41,52 @@
     jambavan: 5,
   };
 
+  function normalizeProgress(data) {
+    const maxCleared = Number(data?.maxCleared);
+    return {
+      maxCleared: Number.isFinite(maxCleared)
+        ? Math.max(-1, Math.min(10, Math.floor(maxCleared)))
+        : -1,
+    };
+  }
+
   function loadProgress() {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
-      if (raw) {
-        const data = JSON.parse(raw);
-        return { maxCleared: Number.isFinite(data.maxCleared) ? data.maxCleared : -1 };
-      }
+      if (raw) return normalizeProgress(JSON.parse(raw));
     } catch (_) {}
     return { maxCleared: -1 };
   }
 
   function saveProgress(progress) {
+    const next = normalizeProgress(progress);
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify(progress));
+      localStorage.setItem(SAVE_KEY, JSON.stringify(next));
     } catch (_) {}
+    state.progress = next;
+    return next;
+  }
+
+  function progressLabel(maxCleared = loadProgress().maxCleared) {
+    if (maxCleared < 0) return "Новая игра";
+    if (maxCleared === 0) return "Обучение пройдено";
+    if (maxCleared >= 10) return "Кампания пройдена";
+    return `Пройдено до ур. ${maxCleared}`;
+  }
+
+  function encodeProgress(progress = loadProgress()) {
+    const payload = JSON.stringify(normalizeProgress(progress));
+    const b64 = btoa(unescape(encodeURIComponent(payload)));
+    return `RAMA-${b64}`;
+  }
+
+  function decodeProgress(code) {
+    const raw = String(code || "").trim();
+    if (!raw) throw new Error("Пустой код");
+    const body = raw.startsWith("RAMA-") ? raw.slice(5) : raw;
+    const json = decodeURIComponent(escape(atob(body)));
+    const data = JSON.parse(json);
+    return normalizeProgress(data);
   }
 
   function isHeroUnlocked(id, maxCleared = loadProgress().maxCleared) {
@@ -69,12 +100,14 @@
   }
 
   function markLevelCleared(levelId) {
-    state.progress = loadProgress();
-    if (levelId > state.progress.maxCleared) {
-      state.progress.maxCleared = levelId;
-      saveProgress(state.progress);
+    const current = loadProgress();
+    if (levelId > current.maxCleared) {
+      saveProgress({ maxCleared: levelId });
+    } else {
+      state.progress = current;
     }
     refreshSandboxButton();
+    if (els.saveBtnSub) els.saveBtnSub.textContent = progressLabel(loadProgress().maxCleared);
   }
 
   function isCampaignComplete(maxCleared = loadProgress().maxCleared) {
@@ -592,6 +625,17 @@
     codex: document.getElementById("codex"),
     codexBtn: document.getElementById("codex-btn"),
     sandboxBtn: document.getElementById("sandbox-btn"),
+    saveBtn: document.getElementById("save-btn"),
+    saveBtnSub: document.getElementById("save-btn-sub"),
+    saveScreen: document.getElementById("save-screen"),
+    saveBack: document.getElementById("save-back"),
+    saveStatus: document.getElementById("save-status"),
+    saveCode: document.getElementById("save-code"),
+    saveExportBtn: document.getElementById("save-export-btn"),
+    saveImportBtn: document.getElementById("save-import-btn"),
+    saveRestoreLevel: document.getElementById("save-restore-level"),
+    saveRestoreBtn: document.getElementById("save-restore-btn"),
+    saveFeedback: document.getElementById("save-feedback"),
     codexClose: document.getElementById("codex-close"),
     codexList: document.getElementById("codex-list"),
     codexPortrait: document.getElementById("codex-portrait"),
@@ -1833,11 +1877,13 @@
     els.app.classList.remove("app-paused");
     els.levelSelect?.classList.add("hidden");
     els.heroSelect?.classList.add("hidden");
+    els.saveScreen?.classList.add("hidden");
     els.title.classList.remove("hidden");
     els.overlay.classList.add("hidden");
     els.pauseMenu?.classList.add("hidden");
     els.message.classList.add("hidden");
     els.ending?.classList.add("hidden");
+    refreshSaveUi();
   }
 
   function setOverlayArt(ids) {
@@ -2046,6 +2092,83 @@
     els.sandboxBtn.title = unlocked
       ? "Свободная битва без кампанийных ограничений"
       : "Доступно после прохождения кампании";
+  }
+
+  function setSaveFeedback(text, ok = false) {
+    if (!els.saveFeedback) return;
+    els.saveFeedback.textContent = text || "";
+    els.saveFeedback.classList.toggle("ok", !!ok && !!text);
+  }
+
+  function refreshSaveUi() {
+    const progress = loadProgress();
+    state.progress = progress;
+    if (els.saveBtnSub) els.saveBtnSub.textContent = progressLabel(progress.maxCleared);
+    if (els.saveStatus) {
+      els.saveStatus.textContent = `Сейчас: ${progressLabel(progress.maxCleared)}. Автосохранение в этом браузере включено.`;
+    }
+    if (els.saveRestoreLevel) els.saveRestoreLevel.value = String(progress.maxCleared);
+    if (els.saveCode && !els.saveCode.value.trim()) {
+      els.saveCode.value = encodeProgress(progress);
+    }
+    refreshSandboxButton();
+  }
+
+  function openSaveScreen() {
+    els.title.classList.add("hidden");
+    els.codex?.classList.add("hidden");
+    els.levelSelect?.classList.add("hidden");
+    els.heroSelect?.classList.add("hidden");
+    setSaveFeedback("");
+    refreshSaveUi();
+    if (els.saveCode) els.saveCode.value = encodeProgress(loadProgress());
+    els.saveScreen?.classList.remove("hidden");
+  }
+
+  function closeSaveScreen() {
+    els.saveScreen?.classList.add("hidden");
+    els.title.classList.remove("hidden");
+    refreshSaveUi();
+  }
+
+  async function exportProgressCode() {
+    const code = encodeProgress(loadProgress());
+    if (els.saveCode) els.saveCode.value = code;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(code);
+        setSaveFeedback("Код скопирован. Сохрани его в заметках.", true);
+      } else {
+        els.saveCode?.select();
+        setSaveFeedback("Код готов — скопируй его вручную (Ctrl+C).", true);
+      }
+    } catch (_) {
+      els.saveCode?.select();
+      setSaveFeedback("Код готов — скопируй его вручную (Ctrl+C).", true);
+    }
+  }
+
+  function importProgressCode() {
+    try {
+      const next = decodeProgress(els.saveCode?.value || "");
+      saveProgress(next);
+      refreshSaveUi();
+      setSaveFeedback(`Прогресс загружен: ${progressLabel(next.maxCleared)}.`, true);
+    } catch (_) {
+      setSaveFeedback("Не удалось прочитать код. Проверь, что он скопирован полностью.");
+    }
+  }
+
+  function restoreProgressByLevel() {
+    const value = Number(els.saveRestoreLevel?.value);
+    if (!Number.isFinite(value)) {
+      setSaveFeedback("Выбери уровень для восстановления.");
+      return;
+    }
+    const next = saveProgress({ maxCleared: value });
+    if (els.saveCode) els.saveCode.value = encodeProgress(next);
+    refreshSaveUi();
+    setSaveFeedback(`Восстановлено: ${progressLabel(next.maxCleared)}.`, true);
   }
 
   function renderLevelSelect() {
@@ -2337,6 +2460,23 @@
       e.preventDefault();
       openSandboxFromTitle();
     });
+    els.saveBtn?.addEventListener("click", (e) => {
+      e.preventDefault();
+      openSaveScreen();
+    });
+    els.saveBack?.addEventListener("click", closeSaveScreen);
+    els.saveExportBtn?.addEventListener("click", (e) => {
+      e.preventDefault();
+      exportProgressCode();
+    });
+    els.saveImportBtn?.addEventListener("click", (e) => {
+      e.preventDefault();
+      importProgressCode();
+    });
+    els.saveRestoreBtn?.addEventListener("click", (e) => {
+      e.preventDefault();
+      restoreProgressByLevel();
+    });
     document.getElementById("restart-btn")?.addEventListener("click", (e) => {
       e.preventDefault();
       beginMatch();
@@ -2353,10 +2493,17 @@
     els.levelBack?.addEventListener("click", () => {
       els.levelSelect?.classList.add("hidden");
       els.title.classList.remove("hidden");
+      refreshSaveUi();
     });
     els.heroBack?.addEventListener("click", () => {
       els.heroSelect?.classList.add("hidden");
-      openLevelSelect();
+      if (state.sandboxMode) {
+        state.sandboxMode = false;
+        els.title.classList.remove("hidden");
+        refreshSaveUi();
+      } else {
+        openLevelSelect();
+      }
     });
     els.heroStartBtn?.addEventListener("click", (e) => {
       e.preventDefault();
@@ -2391,6 +2538,7 @@
       updateUI();
     });
     refreshSandboxButton();
+    refreshSaveUi();
   } catch (err) {
     console.error(err);
     showBootError("Ошибка запуска игры: " + (err && err.message ? err.message : String(err)));
@@ -2402,14 +2550,25 @@
         closeCodex();
         return;
       }
+      if (els.saveScreen && !els.saveScreen.classList.contains("hidden")) {
+        closeSaveScreen();
+        return;
+      }
       if (els.heroSelect && !els.heroSelect.classList.contains("hidden")) {
         els.heroSelect.classList.add("hidden");
-        openLevelSelect();
+        if (state.sandboxMode) {
+          state.sandboxMode = false;
+          els.title.classList.remove("hidden");
+          refreshSaveUi();
+        } else {
+          openLevelSelect();
+        }
         return;
       }
       if (els.levelSelect && !els.levelSelect.classList.contains("hidden")) {
         els.levelSelect.classList.add("hidden");
         els.title.classList.remove("hidden");
+        refreshSaveUi();
         return;
       }
       if (state.paused) {

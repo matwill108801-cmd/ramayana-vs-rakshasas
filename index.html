@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=10" />
+  <link rel="stylesheet" href="style.css?v=11" />
 </head>
 <body>
   <div id="boot-error" class="boot-error hidden" role="alert"></div>
@@ -54,11 +54,61 @@
         <span class="plaque-main">Песочница</span>
         <span class="plaque-sub">после кампании</span>
       </button>
+      <button type="button" id="save-btn" class="menu-plaque">
+        <span class="plaque-main">Сохранение</span>
+        <span class="plaque-sub" id="save-btn-sub">прогресс кампании</span>
+      </button>
     </div>
 
     <div class="title-heroes" id="title-heroes"></div>
     <div class="title-enemies" id="title-enemies"></div>
     <p class="title-hint">Собирай караталы · Ставь героев · Останови Равану</p>
+  </div>
+
+  <!-- Save / restore progress -->
+  <div id="save-screen" class="select-screen hidden">
+    <div class="select-panel save-panel">
+      <header class="select-header">
+        <h2>Сохранение</h2>
+        <button type="button" id="save-back" class="codex-close" aria-label="Назад">✕</button>
+      </header>
+      <p class="select-hint" id="save-status">Прогресс сохраняется в этом браузере автоматически.</p>
+
+      <div class="save-block">
+        <h3 class="pick-title">Код сохранения</h3>
+        <textarea id="save-code" class="save-code" rows="3" spellcheck="false" placeholder="Здесь появится код..."></textarea>
+        <div class="save-actions">
+          <button type="button" id="save-export-btn" class="btn">Скопировать код</button>
+          <button type="button" id="save-import-btn" class="btn">Загрузить код</button>
+        </div>
+        <p class="select-hint">Скопируй код, чтобы перенести прогресс на другой компьютер или после очистки браузера.</p>
+      </div>
+
+      <div class="save-block">
+        <h3 class="pick-title">Уже проходил игру?</h3>
+        <p class="select-hint">Выбери, до какого уровня ты дошёл — откроем уровни и героев заново.</p>
+        <div class="save-restore-row">
+          <label for="save-restore-level" class="save-label">Открыть до уровня</label>
+          <select id="save-restore-level" class="save-select">
+            <option value="-1">Только обучение</option>
+            <option value="0">Обучение пройдено</option>
+            <option value="1">Уровень 1</option>
+            <option value="2">Уровень 2</option>
+            <option value="3">Уровень 3</option>
+            <option value="4">Уровень 4</option>
+            <option value="5">Уровень 5</option>
+            <option value="6">Уровень 6</option>
+            <option value="7">Уровень 7</option>
+            <option value="8">Уровень 8</option>
+            <option value="9">Уровень 9</option>
+            <option value="10">Вся кампания</option>
+          </select>
+          <button type="button" id="save-restore-btn" class="btn">Восстановить</button>
+        </div>
+      </div>
+
+      <p id="save-feedback" class="select-hint hero-pick-warning"></p>
+    </div>
   </div>
 
   <!-- Almanac / Codex -->
@@ -186,8 +236,8 @@
     </div>
   </div>
 
-  <script src="sprites.js?v=10"></script>
-  <script src="game.js?v=10"></script>
+  <script src="sprites.js?v=11"></script>
+  <script src="game.js?v=11"></script>
   <noscript>Включи JavaScript, иначе игра не запустится.</noscript>
 </body>
 </html>
