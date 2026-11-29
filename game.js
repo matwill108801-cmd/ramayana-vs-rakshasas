@@ -295,8 +295,8 @@
       abilityCd: 5500,
       freezeMs: 1800,
       ability2: "arrowHail",
-      ability2Cd: 9000,
-      hailDamage: 100,
+      ability2Cd: 13000,
+      hailDamage: 65,
       role: "Змей-стрела",
       desc: "Сковывает героя на ряду; «Град стрел» бьёт случайных героев на всех рядах",
       lore: "Сын Раваны, победитель Индры. Змеиные чары сковывают героя, а град стрел обрушивается на всю оборону: заморозка и тяжёлый урон сразу на нескольких рядах.",
@@ -315,7 +315,7 @@
       breathDamage: 28,
       burnDamage: 8,
       burnTicks: 4,
-      armyDelay: 40000,
+      armyDelay: 45000,
       rageHpRatio: 0.3,
       role: "Владыка Ланки",
       desc: "Огонь, призыв воинов через 40 с и песчаные клоны при ярости",
@@ -325,14 +325,14 @@
       id: "sandClone",
       name: "Песчаный клон",
       sprite: "sandClone",
-      hp: 420,
+      hp: 320,
       speed: 0.014,
       damage: 22,
       eatRate: 550,
       ability: "fireBreath",
       abilityCd: 5000,
       breathRange: 4.2,
-      breathDamage: 14,
+      breathDamage: 12,
       burnDamage: 4,
       burnTicks: 3,
       isSand: true,
@@ -952,13 +952,13 @@
     setTimeout(() => {
       rock.remove();
       if (target.dead || state.lost || state.won) return;
-      hurt(target, 120);
+      hurt(target, 85);
       spawnFx("fx-stomp", target.x - 20, target.y - 20);
       // splash nearby rear heroes
       state.heroes.forEach((h) => {
         if (h.dead || h === target) return;
         if (Math.abs(h.col - target.col) <= 1 && Math.abs(h.row - target.row) <= 1) {
-          hurt(h, 45);
+          hurt(h, 30);
         }
       });
     }, 560);
@@ -981,7 +981,8 @@
     setTimeout(() => e.el?.classList.remove("casting"), 500);
     showMsg("Индраджита: Град стрел!", 1600);
 
-    const picks = [...living].sort(() => Math.random() - 0.5).slice(0, 5);
+    // Keep visual 5 arrows, but only 3 real targets for fair counterplay.
+    const picks = [...living].sort(() => Math.random() - 0.5).slice(0, Math.min(3, living.length));
     picks.forEach((h, i) => {
       setTimeout(() => {
         if (h.dead) return;
@@ -1031,6 +1032,7 @@
     for (let c = 2; c < COLS; c++) {
       const cell = cells[row]?.[c];
       if (!cell || cell.hero) continue;
+      if (spawned >= 3) break;
       const pos = cellCenter(row, c);
       spawnEnemy("sandClone", row, {
         x: pos.x,
@@ -1041,7 +1043,7 @@
     }
     // If the row is packed, still summon clones from the right on that row
     if (spawned < 2) {
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < 2; i++) {
         spawnEnemy("sandClone", row, {
           x: Math.max(e.x, GUTTER() + CELL_W() * 4) + CELL_W() * (0.6 + i * 0.75),
           summon: true,
@@ -1203,6 +1205,12 @@
 
     // Kumbhakarna rock (every 10s) — variant chosen at spawn
     if (e.id === "kumbha" && e.rockMode && ts >= (e.rockReady || 0)) {
+      const activeBoulderInRow = state.enemies.some(
+        (x) => !x.dead && x.isBoulder && x.row === e.row
+      );
+      if (activeBoulderInRow && e.rockMode === "push") {
+        e.rockReady = ts + 2500;
+      } else {
       e.el.classList.add("casting");
       setTimeout(() => e.el?.classList.remove("casting"), 400);
       if (e.rockMode === "push") {
@@ -1213,6 +1221,7 @@
         throwBoulderAtHeroes(e);
       }
       e.rockReady = ts + (e.rockCd || 10000);
+      }
     }
 
     // Secondary ability (Indrajit hail)
@@ -1998,7 +2007,7 @@
     state.sandboxMode = true;
     state.pendingLevelIndex = 0;
     state.levels = buildLevels("sandbox");
-    state.selectedTeam = Object.keys(HEROES);
+    state.selectedTeam = ["rishi", "hanuman", "sugriva", "lakshmana", "rama"];
     els.title.classList.add("hidden");
     els.codex?.classList.add("hidden");
     els.levelSelect?.classList.add("hidden");
@@ -2068,6 +2077,9 @@
     state.selectedTeam = (state.selectedTeam || []).filter((id) =>
       unlocked.includes(id)
     );
+    if (state.selectedTeam.length > MAX_TEAM) {
+      state.selectedTeam = state.selectedTeam.slice(0, MAX_TEAM);
+    }
     if (state.selectedTeam.length === 0) {
       state.selectedTeam = unlocked.slice(0, Math.min(2, MAX_TEAM));
     }
