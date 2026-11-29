@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=2" />
+  <link rel="stylesheet" href="style.css?v=4" />
 </head>
 <body>
   <div id="boot-error" class="boot-error hidden" role="alert"></div>
@@ -85,12 +85,47 @@
     </div>
   </div>
 
+  <!-- Level select -->
+  <div id="level-select" class="select-screen hidden">
+    <div class="select-panel">
+      <header class="select-header">
+        <h2>Выбор уровня</h2>
+        <button type="button" id="level-back" class="codex-close" aria-label="Назад">✕</button>
+      </header>
+      <p class="select-hint">Проходи уровни по порядку — новые откроются сами.</p>
+      <div id="level-grid" class="level-grid"></div>
+    </div>
+  </div>
+
+  <!-- Hero card picker -->
+  <div id="hero-select" class="select-screen hidden">
+    <div class="select-panel hero-select-panel">
+      <header class="select-header">
+        <h2>Выбор героев</h2>
+        <button type="button" id="hero-back" class="codex-close" aria-label="Назад">✕</button>
+      </header>
+      <p class="select-hint">Выбери до <span id="hero-slot-max">5</span> карточек. Новые герои открываются с уровнями.</p>
+      <div class="hero-pick-layout">
+        <div>
+          <h3 class="pick-title">Доступны</h3>
+          <div id="hero-pool" class="hero-pool"></div>
+        </div>
+        <div>
+          <h3 class="pick-title">В бой (<span id="hero-picked-count">0</span>)</h3>
+          <div id="hero-team" class="hero-team"></div>
+        </div>
+      </div>
+      <button type="button" id="hero-start-btn" class="btn" disabled>В бой!</button>
+    </div>
+  </div>
+
   <div id="overlay" class="overlay hidden">
     <div class="panel">
       <h2 id="overlay-title">Победа</h2>
       <p id="overlay-text"></p>
       <div class="panel-actions">
         <button type="button" id="restart-btn" class="btn">Сражаться снова</button>
+        <button type="button" id="overlay-levels-btn" class="btn">К выбору уровней</button>
         <button type="button" id="overlay-menu-btn" class="btn btn-ghost">В главное меню</button>
       </div>
     </div>
@@ -143,8 +178,8 @@
     </div>
   </div>
 
-  <script src="sprites.js?v=2"></script>
-  <script src="game.js?v=2"></script>
+  <script src="sprites.js?v=4"></script>
+  <script src="game.js?v=4"></script>
   <noscript>Включи JavaScript, иначе игра не запустится.</noscript>
 </body>
 </html>

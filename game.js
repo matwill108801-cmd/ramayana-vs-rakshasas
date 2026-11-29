@@ -18,6 +18,66 @@
     return `<img class="${cls}" src="${src}" alt="" draggable="false" />`;
   }
 
+  const SAVE_KEY = "ramayana_progress_v1";
+  const MAX_TEAM = 5;
+  // Hero unlocks when maxCleared >= unlockAt (-1 = from the start)
+  const HERO_UNLOCK = {
+    rishi: -1,
+    hanuman: -1,
+    sugriva: 0,
+    lakshmana: 1,
+    rama: 2,
+    sita: 3,
+    jambavan: 5,
+  };
+
+  function loadProgress() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        const data = JSON.parse(raw);
+        return { maxCleared: Number.isFinite(data.maxCleared) ? data.maxCleared : -1 };
+      }
+    } catch (_) {}
+    return { maxCleared: -1 };
+  }
+
+  function saveProgress(progress) {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(progress));
+    } catch (_) {}
+  }
+
+  function isHeroUnlocked(id, maxCleared = loadProgress().maxCleared) {
+    const need = HERO_UNLOCK[id];
+    if (need === undefined) return true;
+    return maxCleared >= need;
+  }
+
+  function isLevelUnlocked(levelId, maxCleared = loadProgress().maxCleared) {
+    return levelId <= maxCleared + 1;
+  }
+
+  function markLevelCleared(levelId) {
+    state.progress = loadProgress();
+    if (levelId > state.progress.maxCleared) {
+      state.progress.maxCleared = levelId;
+      saveProgress(state.progress);
+    }
+  }
+
+  function heroUnlockNote(id) {
+    const need = HERO_UNLOCK[id];
+    if (need === undefined || need < 0) return "Открыт с начала";
+    if (need === 0) return "После обучения";
+    return `После ур. ${need}`;
+  }
+
+  function formatCooldown(ms) {
+    const s = ms / 1000;
+    return Number.isInteger(s) ? `${s} с` : `${s.toFixed(1)} с`;
+  }
+
   const HEROES = {
     rishi: {
       id: "rishi",
@@ -607,6 +667,9 @@
     tutorial: false,
     tutorialStep: 0,
     dialogueOpen: false,
+    progress: loadProgress(),
+    selectedTeam: ["rishi", "hanuman"],
+    pendingLevelIndex: 0,
   };
 
   const els = {
@@ -623,6 +686,17 @@
     dlgPortrait: document.getElementById("dlg-portrait"),
     dlgText: document.getElementById("dlg-text"),
     dlgNext: document.getElementById("dlg-next"),
+    levelSelect: document.getElementById("level-select"),
+    levelGrid: document.getElementById("level-grid"),
+    levelBack: document.getElementById("level-back"),
+    heroSelect: document.getElementById("hero-select"),
+    heroPool: document.getElementById("hero-pool"),
+    heroTeam: document.getElementById("hero-team"),
+    heroStartBtn: document.getElementById("hero-start-btn"),
+    heroBack: document.getElementById("hero-back"),
+    heroPickedCount: document.getElementById("hero-picked-count"),
+    heroSlotMax: document.getElementById("hero-slot-max"),
+    overlayLevelsBtn: document.getElementById("overlay-levels-btn"),
     overlay: document.getElementById("overlay"),
     overlayTitle: document.getElementById("overlay-title"),
     overlayText: document.getElementById("overlay-text"),
@@ -698,33 +772,58 @@
 
     document.querySelectorAll(".seed").forEach((el) => {
       const h = HEROES[el.dataset.id];
-      const cooling = performance.now() < (el._cooldownUntil || 0);
+      if (!h) return;
+      const now = performance.now();
+      const until = el._cooldownUntil || 0;
+      const cooling = now < until;
       const locked =
         state.dialogueOpen || state.paused || state.karatals < h.cost || cooling;
       el.classList.toggle("disabled", locked);
       el.classList.toggle("cooling", cooling);
       el.classList.toggle("selected", state.selected === h.id && !state.shovelMode);
+
+      let cdLabel = el.querySelector(".seed-cd-label");
+      if (!cdLabel) {
+        cdLabel = document.createElement("span");
+        cdLabel.className = "seed-cd-label";
+        el.appendChild(cdLabel);
+      }
+      if (cooling) {
+        const left = until - now;
+        const total = h.cooldown || 7500;
+        const pct = Math.min(100, (left / total) * 100);
+        el.style.setProperty("--cd", `${pct}%`);
+        cdLabel.textContent = (left / 1000).toFixed(1);
+      } else {
+        el.style.setProperty("--cd", "0%");
+        cdLabel.textContent = "";
+      }
     });
   }
 
-  function countTotalEnemies() {
-    return state.levels.reduce(
-      (n, lvl) => n + lvl.waves.reduce((wSum, w) => wSum + w.spawns.length, 0),
-      0
-    );
+  function countLevelEnemies(lvl) {
+    if (!lvl) return 0;
+    return lvl.waves.reduce((wSum, w) => wSum + w.spawns.length, 0);
   }
 
   function buildBank() {
     els.bank.innerHTML = "";
-    Object.values(HEROES).forEach((h) => {
+    const team =
+      state.selectedTeam?.length > 0
+        ? state.selectedTeam
+        : ["rishi", "hanuman"];
+    team.forEach((id) => {
+      const h = HEROES[id];
+      if (!h) return;
       const el = document.createElement("div");
       el.className = "seed";
       el.dataset.id = h.id;
-      el.title = h.desc || h.name;
+      el.title = `${h.desc || h.name} · КД ${formatCooldown(h.cooldown)}`;
       el.innerHTML = `
         ${spriteTag(h.sprite)}
         <span class="seed-name">${h.name}</span>
         <span class="seed-cost">◎ ${h.cost}</span>
+        <span class="seed-cd-label"></span>
       `;
       el.addEventListener("click", () => {
         if (!state.running || state.paused) return;
@@ -954,11 +1053,23 @@
     el.style.top = `${y - 29}px`;
     el.title = `+${amount} караталов`;
     els.field.appendChild(el);
+    const markReady = () => {
+      if (!el.classList.contains("collecting")) el.classList.add("ready");
+    };
+    el.addEventListener(
+      "animationend",
+      (e) => {
+        if (e.animationName === "karatal-spawn") markReady();
+      },
+      { once: true }
+    );
+    setTimeout(markReady, 650);
     const k = { el, amount };
     const collect = () => {
       if (!state.karatalsOnField.includes(k)) return;
       if (state.paused && !(state.dialogueOpen && state.tutorialAllowKaratal)) return;
       state.karatals += amount;
+      el.classList.remove("ready");
       el.classList.add("collecting");
       state.karatalsOnField = state.karatalsOnField.filter((o) => o !== k);
       setTimeout(() => el.remove(), 450);
@@ -1162,26 +1273,41 @@
       return;
     }
 
-    // Level complete
-    if (state.levelIndex >= state.levels.length - 1) {
-      victory();
-      return;
-    }
-
-    state.betweenWaves = true;
-    const finished = lvl.tutorial ? "Обучение пройдено!" : `Уровень ${lvl.id} пройден!`;
+    // Level complete — unlock progress and return to level select flow
+    markLevelCleared(lvl.id);
+    const isLast = state.levelIndex >= state.levels.length - 1;
+    const finished = lvl.tutorial
+      ? "Обучение пройдено!"
+      : `Уровень ${lvl.id} пройден!`;
     showMsg(finished, 1800);
     setTimeout(() => {
-      if (!state.running || state.lost || state.won) return;
-      state.levelIndex++;
-      state.waveInLevel = 0;
-      state.karatals += 25;
-      const next = currentLevel();
-      showMsg(next?.tutorial ? next.name : `Уровень ${next.id}: ${next.name}`, 2000);
-      setTimeout(() => {
-        if (state.running && !state.lost && !state.won) startWave();
-      }, 1800);
-    }, 2200);
+      if (state.lost) return;
+      if (isLast) victory();
+      else levelCleared(lvl);
+    }, 2000);
+  }
+
+  function levelCleared(lvl) {
+    state.running = false;
+    state.paused = false;
+    state.dialogueOpen = false;
+    state.won = true;
+    hideDialogue();
+    els.app.classList.remove("app-paused");
+    els.pauseMenu?.classList.add("hidden");
+    const unlockedHeroes = Object.keys(HEROES).filter(
+      (id) => HERO_UNLOCK[id] === lvl.id
+    );
+    const heroNote = unlockedHeroes.length
+      ? ` Открыты герои: ${unlockedHeroes.map((id) => HEROES[id].name).join(", ")}.`
+      : "";
+    const nextId = lvl.id + 1;
+    els.overlayTitle.textContent = lvl.tutorial
+      ? "Обучение пройдено!"
+      : `Уровень ${lvl.id} пройден!`;
+    els.overlayText.textContent =
+      `Айодья устояла.${heroNote} Открыт уровень ${nextId}.`;
+    els.overlay.classList.remove("hidden");
   }
 
   function sitaLaneFire(hero) {
@@ -1554,6 +1680,8 @@
     hideDialogue();
     els.app.classList.add("hidden");
     els.app.classList.remove("app-paused");
+    els.levelSelect?.classList.add("hidden");
+    els.heroSelect?.classList.add("hidden");
     els.title.classList.remove("hidden");
     els.overlay.classList.add("hidden");
     els.pauseMenu?.classList.add("hidden");
@@ -1589,7 +1717,7 @@
     showMsg("ॐ Победа!", 3000);
   }
 
-  function resetGame() {
+  function resetGame(levelIndex = state.pendingLevelIndex || 0) {
     clearMatch();
     hideDialogue();
     Object.assign(state, {
@@ -1611,15 +1739,18 @@
       naturalKaratalTimer: 0,
       lastTs: 0,
       levels: buildLevels(),
-      levelIndex: 0,
+      levelIndex,
       waveInLevel: 0,
-      tutorial: true,
+      tutorial: false,
       tutorialStep: 0,
       totalEnemiesPlanned: 0,
       _waitHero: null,
       _afterHeroDialogue: null,
+      betweenWaves: false,
     });
-    state.totalEnemiesPlanned = countTotalEnemies();
+    const lvl = currentLevel();
+    state.tutorial = !!lvl?.tutorial;
+    state.totalEnemiesPlanned = countLevelEnemies(lvl);
     document.querySelectorAll(".seed").forEach((el) => {
       el._cooldownUntil = 0;
     });
@@ -1631,22 +1762,166 @@
     updateUI();
   }
 
-  function startGame() {
+  function openLevelSelect() {
+    state.progress = loadProgress();
+    state.levels = buildLevels();
     els.title.classList.add("hidden");
     els.codex?.classList.add("hidden");
+    els.app.classList.add("hidden");
+    els.overlay.classList.add("hidden");
+    els.pauseMenu?.classList.add("hidden");
+    els.heroSelect?.classList.add("hidden");
+    els.message?.classList.add("hidden");
+    renderLevelSelect();
+    els.levelSelect?.classList.remove("hidden");
+  }
+
+  function renderLevelSelect() {
+    const grid = els.levelGrid;
+    if (!grid) return;
+    const maxCleared = state.progress.maxCleared;
+    grid.innerHTML = "";
+    state.levels.forEach((lvl, index) => {
+      const unlocked = isLevelUnlocked(lvl.id, maxCleared);
+      const cleared = lvl.id <= maxCleared;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "level-card" + (cleared ? " cleared" : "");
+      btn.disabled = !unlocked;
+      btn.innerHTML = `
+        <span class="lvl-num">${lvl.tutorial ? "Обучение" : `Уровень ${lvl.id}`}</span>
+        <span class="lvl-name">${lvl.name}</span>
+        ${
+          !unlocked
+            ? `<span class="lvl-lock">🔒 ${
+                lvl.id <= 1 ? "Пройди обучение" : `Пройди ур. ${lvl.id - 1}`
+              }</span>`
+            : cleared
+              ? `<span class="lvl-name">✓ Пройден</span>`
+              : ""
+        }
+      `;
+      if (unlocked) {
+        btn.addEventListener("click", () => onPickLevel(index));
+      }
+      grid.appendChild(btn);
+    });
+  }
+
+  function onPickLevel(index) {
+    const lvl = state.levels[index];
+    if (!lvl || !isLevelUnlocked(lvl.id, state.progress.maxCleared)) return;
+    state.pendingLevelIndex = index;
+    els.levelSelect?.classList.add("hidden");
+    if (lvl.tutorial) {
+      state.selectedTeam = ["rishi", "hanuman"];
+      beginMatch();
+      return;
+    }
+    openHeroSelect();
+  }
+
+  function openHeroSelect() {
+    state.progress = loadProgress();
+    const unlocked = Object.keys(HEROES).filter((id) =>
+      isHeroUnlocked(id, state.progress.maxCleared)
+    );
+    state.selectedTeam = (state.selectedTeam || []).filter((id) =>
+      unlocked.includes(id)
+    );
+    if (state.selectedTeam.length === 0) {
+      state.selectedTeam = unlocked.slice(0, Math.min(2, MAX_TEAM));
+    }
+    if (els.heroSlotMax) els.heroSlotMax.textContent = String(MAX_TEAM);
+    renderHeroSelect();
+    els.heroSelect?.classList.remove("hidden");
+  }
+
+  function renderHeroSelect() {
+    const pool = els.heroPool;
+    const team = els.heroTeam;
+    if (!pool || !team) return;
+    const maxCleared = state.progress.maxCleared;
+    pool.innerHTML = "";
+    team.innerHTML = "";
+
+    Object.values(HEROES).forEach((h) => {
+      const unlocked = isHeroUnlocked(h.id, maxCleared);
+      const inTeam = state.selectedTeam.includes(h.id);
+      if (inTeam) return;
+      const card = makePickCard(h, unlocked, false);
+      if (unlocked) {
+        card.addEventListener("click", () => {
+          if (state.selectedTeam.length >= MAX_TEAM) return;
+          state.selectedTeam.push(h.id);
+          renderHeroSelect();
+        });
+      }
+      pool.appendChild(card);
+    });
+
+    state.selectedTeam.forEach((id) => {
+      const h = HEROES[id];
+      if (!h) return;
+      const card = makePickCard(h, true, true);
+      card.addEventListener("click", () => {
+        state.selectedTeam = state.selectedTeam.filter((x) => x !== id);
+        renderHeroSelect();
+      });
+      team.appendChild(card);
+    });
+
+    if (els.heroPickedCount) {
+      els.heroPickedCount.textContent = String(state.selectedTeam.length);
+    }
+    if (els.heroStartBtn) {
+      els.heroStartBtn.disabled = state.selectedTeam.length === 0;
+    }
+  }
+
+  function makePickCard(h, unlocked, selected) {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className =
+      "pick-card" +
+      (selected ? " selected" : "") +
+      (!unlocked ? " locked" : "");
+    card.disabled = !unlocked;
+    card.innerHTML = `
+      ${spriteTag(h.sprite)}
+      <span class="pick-name">${h.name}</span>
+      <span class="pick-cost">◎ ${h.cost}</span>
+      ${
+        !unlocked
+          ? `<span class="lock-note">${heroUnlockNote(h.id)}</span>`
+          : ""
+      }
+    `;
+    return card;
+  }
+
+  function beginMatch() {
+    els.title.classList.add("hidden");
+    els.codex?.classList.add("hidden");
+    els.levelSelect?.classList.add("hidden");
+    els.heroSelect?.classList.add("hidden");
     els.app.classList.remove("hidden");
     els.overlay.classList.add("hidden");
     els.pauseMenu?.classList.add("hidden");
     resizeField();
     buildBank();
-    resetGame();
+    resetGame(state.pendingLevelIndex);
     state.running = true;
     requestAnimationFrame((ts) => {
       state.lastTs = ts;
       tick(ts);
     });
-    // Tutorial starts with Rama's dialogue before combat
-    showDialogue(0);
+    if (state.tutorial) showDialogue(0);
+    else startWave();
+  }
+
+  function startGame() {
+    openLevelSelect();
   }
 
   /* ——— Codex / Список героев ——— */
@@ -1696,14 +1971,23 @@
     const stats = [];
     if (isHero) {
       stats.push(`Стоимость: ${entry.cost} караталов`);
+      stats.push(`Перезарядка карточки: ${formatCooldown(entry.cooldown)}`);
       stats.push(`Здоровье: ${entry.hp}`);
+      stats.push(`Открытие: ${heroUnlockNote(entry.id)}`);
       if (entry.damage) stats.push(`Урон: ${entry.damage}`);
-      if (entry.produce) stats.push(`Даёт +${entry.produceAmount} караталов`);
+      if (entry.produce) {
+        stats.push(
+          `Даёт +${entry.produceAmount} караталов каждые ${formatCooldown(entry.produceInterval)}`
+        );
+      }
       if (entry.slow) stats.push("Замедляет врагов");
       if (entry.pierce) stats.push(`Пробивает: ${entry.pierce}`);
       if (entry.wall) stats.push("Роль: живая стена");
       if (entry.fireOnce) stats.push("Одноразовый взрыв по ряду");
       if (entry.doubleShot) stats.push("Двойной выстрел");
+      if (!isHeroUnlocked(entry.id, loadProgress().maxCleared)) {
+        stats.push("🔒 Ещё не открыт в кампании");
+      }
     } else {
       stats.push(`Здоровье: ${entry.hp}`);
       stats.push(`Урон в ближнем бою: ${entry.damage}`);
@@ -1743,13 +2027,34 @@
 
     document.getElementById("start-btn")?.addEventListener("click", (e) => {
       e.preventDefault();
-      startGame();
+      openLevelSelect();
     });
     document.getElementById("restart-btn")?.addEventListener("click", (e) => {
       e.preventDefault();
-      startGame();
+      beginMatch();
+    });
+    els.overlayLevelsBtn?.addEventListener("click", (e) => {
+      e.preventDefault();
+      state.running = false;
+      clearMatch();
+      els.app.classList.add("hidden");
+      els.overlay.classList.add("hidden");
+      openLevelSelect();
     });
     els.overlayMenuBtn?.addEventListener("click", goToMenu);
+    els.levelBack?.addEventListener("click", () => {
+      els.levelSelect?.classList.add("hidden");
+      els.title.classList.remove("hidden");
+    });
+    els.heroBack?.addEventListener("click", () => {
+      els.heroSelect?.classList.add("hidden");
+      openLevelSelect();
+    });
+    els.heroStartBtn?.addEventListener("click", (e) => {
+      e.preventDefault();
+      if (!state.selectedTeam.length) return;
+      beginMatch();
+    });
     els.pauseBtn?.addEventListener("click", pauseGame);
     els.menuBtn?.addEventListener("click", pauseGame);
     els.resumeBtn?.addEventListener("click", resumeGame);
@@ -1788,6 +2093,16 @@
         closeCodex();
         return;
       }
+      if (els.heroSelect && !els.heroSelect.classList.contains("hidden")) {
+        els.heroSelect.classList.add("hidden");
+        openLevelSelect();
+        return;
+      }
+      if (els.levelSelect && !els.levelSelect.classList.contains("hidden")) {
+        els.levelSelect.classList.add("hidden");
+        els.title.classList.remove("hidden");
+        return;
+      }
       if (state.paused) {
         resumeGame();
         return;
@@ -1810,8 +2125,10 @@
     }
 
     if (!state.running || state.paused || state.dialogueOpen) return;
-    const keys = ["1", "2", "3", "4", "5", "6", "7"];
-    const ids = Object.keys(HEROES);
+    const keys = ["1", "2", "3", "4", "5"];
+    const ids = state.selectedTeam?.length
+      ? state.selectedTeam
+      : Object.keys(HEROES);
     const idx = keys.indexOf(e.key);
     if (idx >= 0 && ids[idx]) {
       state.shovelMode = false;
