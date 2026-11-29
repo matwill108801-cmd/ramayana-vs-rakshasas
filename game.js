@@ -1420,6 +1420,17 @@
     clearTimeout(showMsg._t);
   }
 
+  function countStandingTemples() {
+    return state.mowers.filter((m) => m && !m.used).length;
+  }
+
+  // Fewer temples left → bigger recovery payout. Clean clear stays modest.
+  function betweenWaveKaratalBonus() {
+    const left = countStandingTemples();
+    const lost = Math.max(0, ROWS - left);
+    return 25 + lost * 15; // 5 left:25 … 0 left:100
+  }
+
   function advanceAfterWaveClear() {
     const lvl = currentLevel();
     if (!lvl) {
@@ -1429,8 +1440,14 @@
 
     if (state.waveInLevel < lvl.waves.length - 1) {
       state.betweenWaves = true;
-      state.karatals += 20;
-      showMsg(`Волна ${state.waveInLevel + 1} отражена!`, 1500);
+      const bonus = betweenWaveKaratalBonus();
+      state.karatals += bonus;
+      updateUI();
+      const templesLeft = countStandingTemples();
+      showMsg(
+        `Волна ${state.waveInLevel + 1} отражена! +${bonus} ◎ (храмов: ${templesLeft})`,
+        1800
+      );
       setTimeout(() => {
         if (!state.running || state.lost || state.won) return;
         state.waveInLevel++;
@@ -2063,7 +2080,7 @@
     const lvl = currentLevel();
     state.tutorial = !!lvl?.tutorial;
     // Same opening economy every level; later pressure is handled by waves, not start cash.
-    state.karatals = state.sandboxMode ? 100 : 50;
+    state.karatals = 100;
     state.preWaveSpawns = lvl?.preSpawns ? [...lvl.preSpawns] : [];
     state.totalEnemiesPlanned = countLevelEnemies(lvl);
     document.querySelectorAll(".seed").forEach((el) => {
