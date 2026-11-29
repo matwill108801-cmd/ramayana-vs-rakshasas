@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=6" />
+  <link rel="stylesheet" href="style.css?v=8" />
 </head>
 <body>
   <div id="boot-error" class="boot-error hidden" role="alert"></div>
@@ -50,9 +50,9 @@
         <span class="plaque-main">Список героев</span>
         <span class="plaque-sub">свиток сказаний</span>
       </button>
-      <button type="button" class="menu-plaque dim" disabled>
-        <span class="plaque-main">Выживание</span>
-        <span class="plaque-sub">скоро</span>
+      <button type="button" id="sandbox-btn" class="menu-plaque">
+        <span class="plaque-main">Песочница</span>
+        <span class="plaque-sub">после кампании</span>
       </button>
     </div>
 
@@ -115,6 +115,7 @@
           <div id="hero-team" class="hero-team"></div>
         </div>
       </div>
+      <p id="hero-pick-warning" class="select-hint hero-pick-warning"></p>
       <button type="button" id="hero-start-btn" class="btn" disabled>В бой!</button>
     </div>
   </div>
@@ -159,8 +160,7 @@
       <aside id="seed-bank" class="seed-bank"></aside>
       <div class="stats">
         <div class="wave-info">
-          <span id="level-label">Ур. 1</span>
-          · Волна <span id="wave-num">1</span>/<span id="wave-total">2</span>
+          Волна <span id="wave-num">1</span>/<span id="wave-total">2</span>
         </div>
         <div class="progress-wrap">
           <div id="progress-fill"></div>
@@ -186,8 +186,8 @@
     </div>
   </div>
 
-  <script src="sprites.js?v=6"></script>
-  <script src="game.js?v=6"></script>
+  <script src="sprites.js?v=8"></script>
+  <script src="game.js?v=8"></script>
   <noscript>Включи JavaScript, иначе игра не запустится.</noscript>
 </body>
 </html>

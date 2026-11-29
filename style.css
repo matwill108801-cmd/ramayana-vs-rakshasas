@@ -891,6 +891,13 @@ body {
   margin-bottom: 14px;
 }
 
+.hero-pick-warning {
+  min-height: 1.2em;
+  margin: 8px 0 0;
+  color: #e07070;
+  font-weight: 700;
+}
+
 .level-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
