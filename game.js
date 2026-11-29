@@ -956,9 +956,8 @@
     els.field.appendChild(el);
     const k = { el, amount };
     const collect = () => {
-      if (!state.karatalsOnField.includes(k) || (state.paused && !state.dialogueOpen)) return;
-      // Allow collecting during tutorial dialogue after karatals spawn
-      if (state.dialogueOpen && !TUTORIAL_LINES[state.tutorialStep]?.spawnKaratal) return;
+      if (!state.karatalsOnField.includes(k)) return;
+      if (state.paused && !(state.dialogueOpen && state.tutorialAllowKaratal)) return;
       state.karatals += amount;
       el.classList.add("collecting");
       state.karatalsOnField = state.karatalsOnField.filter((o) => o !== k);
@@ -1240,6 +1239,7 @@
     els.dlgPortrait.innerHTML = spriteTag("rama");
     els.dlgText.textContent = line.text;
     els.dialogue.classList.remove("hidden");
+    state.tutorialAllowKaratal = !!line.spawnKaratal;
     if (line.spawnKaratal) {
       spawnKaratal(GUTTER() + CELL_W() * 3, CELL_H() * 2, 25);
       spawnKaratal(GUTTER() + CELL_W() * 5, CELL_H() * 1.5, 25);
@@ -1722,47 +1722,65 @@
       .join("");
   }
 
+  function showBootError(msg) {
+    const box = document.getElementById("boot-error");
+    if (!box) return;
+    box.textContent = msg;
+    box.classList.remove("hidden");
+  }
+
   // Init
-  els.shovel.innerHTML = spriteTag("shovel");
-  populateTitle();
-  els.waveTotal.textContent = "2";
+  try {
+    if (location.protocol === "file:") {
+      showBootError(
+        "Opera часто блокирует игру при открытии файла с диска. Открой ссылку: https://matwill108801-cmd.github.io/ramayana-vs-rakshasas/"
+      );
+    }
 
-  document.getElementById("start-btn")?.addEventListener("click", (e) => {
-    e.preventDefault();
-    startGame();
-  });
-  document.getElementById("restart-btn")?.addEventListener("click", (e) => {
-    e.preventDefault();
-    startGame();
-  });
-  els.overlayMenuBtn?.addEventListener("click", goToMenu);
-  els.pauseBtn?.addEventListener("click", pauseGame);
-  els.menuBtn?.addEventListener("click", pauseGame);
-  els.resumeBtn?.addEventListener("click", resumeGame);
-  els.pauseMenuBtn?.addEventListener("click", goToMenu);
-  els.dlgNext?.addEventListener("click", advanceTutorialDialogue);
+    if (els.shovel) els.shovel.innerHTML = spriteTag("shovel");
+    populateTitle();
+    if (els.waveTotal) els.waveTotal.textContent = "2";
 
-  els.codexBtn?.addEventListener("click", openCodex);
-  els.codexClose?.addEventListener("click", closeCodex);
-  els.codex?.addEventListener("click", (e) => {
-    if (e.target === els.codex) closeCodex();
-  });
-  document.querySelectorAll(".codex-tab").forEach((tab) => {
-    tab.addEventListener("click", () => {
-      document.querySelectorAll(".codex-tab").forEach((t) => t.classList.remove("active"));
-      tab.classList.add("active");
-      state.codexTab = tab.dataset.tab;
-      renderCodexList();
+    document.getElementById("start-btn")?.addEventListener("click", (e) => {
+      e.preventDefault();
+      startGame();
     });
-  });
+    document.getElementById("restart-btn")?.addEventListener("click", (e) => {
+      e.preventDefault();
+      startGame();
+    });
+    els.overlayMenuBtn?.addEventListener("click", goToMenu);
+    els.pauseBtn?.addEventListener("click", pauseGame);
+    els.menuBtn?.addEventListener("click", pauseGame);
+    els.resumeBtn?.addEventListener("click", resumeGame);
+    els.pauseMenuBtn?.addEventListener("click", goToMenu);
+    els.dlgNext?.addEventListener("click", advanceTutorialDialogue);
 
-  els.shovel.addEventListener("click", () => {
-    if (!state.running || state.paused || state.dialogueOpen) return;
-    state.shovelMode = !state.shovelMode;
-    state.selected = null;
-    els.shovel.classList.toggle("active", state.shovelMode);
-    updateUI();
-  });
+    els.codexBtn?.addEventListener("click", openCodex);
+    els.codexClose?.addEventListener("click", closeCodex);
+    els.codex?.addEventListener("click", (e) => {
+      if (e.target === els.codex) closeCodex();
+    });
+    document.querySelectorAll(".codex-tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".codex-tab").forEach((t) => t.classList.remove("active"));
+        tab.classList.add("active");
+        state.codexTab = tab.dataset.tab;
+        renderCodexList();
+      });
+    });
+
+    els.shovel?.addEventListener("click", () => {
+      if (!state.running || state.paused || state.dialogueOpen) return;
+      state.shovelMode = !state.shovelMode;
+      state.selected = null;
+      els.shovel.classList.toggle("active", state.shovelMode);
+      updateUI();
+    });
+  } catch (err) {
+    console.error(err);
+    showBootError("Ошибка запуска игры: " + (err && err.message ? err.message : String(err)));
+  }
 
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
@@ -1780,7 +1798,7 @@
       }
       state.selected = null;
       state.shovelMode = false;
-      els.shovel.classList.remove("active");
+      els.shovel?.classList.remove("active");
       updateUI();
       return;
     }
@@ -1791,20 +1809,20 @@
       return;
     }
 
-    if (!state.running || state.paused) return;
+    if (!state.running || state.paused || state.dialogueOpen) return;
     const keys = ["1", "2", "3", "4", "5", "6", "7"];
     const ids = Object.keys(HEROES);
     const idx = keys.indexOf(e.key);
     if (idx >= 0 && ids[idx]) {
       state.shovelMode = false;
-      els.shovel.classList.remove("active");
+      els.shovel?.classList.remove("active");
       state.selected = state.selected === ids[idx] ? null : ids[idx];
       updateUI();
     }
   });
 
   window.addEventListener("resize", () => {
-    if (!els.app.classList.contains("hidden")) {
+    if (els.app && !els.app.classList.contains("hidden")) {
       resizeField();
       state.mowers.forEach((m) => {
         m.el.style.top = `${m.row * CELL_H() + CELL_H() * 0.15}px`;

@@ -39,6 +39,22 @@ body {
   display: none !important;
 }
 
+.boot-error {
+  position: fixed;
+  z-index: 9999;
+  left: 12px;
+  right: 12px;
+  top: 12px;
+  padding: 12px 16px;
+  background: #3a1510;
+  border: 2px solid #e8a317;
+  color: #f7edd8;
+  font-family: "Noto Sans", sans-serif;
+  font-size: 0.9rem;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
 /* ========== TITLE SCREEN ========== */
 .title-screen {
   position: fixed;
