@@ -260,9 +260,10 @@
       ability: "stomp",
       abilityCd: 6000,
       stompDamage: 40,
-      role: "Топот",
-      desc: "Топает — ранит героев рядом, даже в соседних рядах",
-      lore: "Гигантский брат Раваны. Когда обрушивает стопу, земля дрожит: страдают герои и на соседних рядах. Держи дистанцию и копи урон.",
+      rockCd: 10000,
+      role: "Топот и камень",
+      desc: "Топает рядом и каждые 10 с толкает или швыряет камень (600 HP)",
+      lore: "Гигантский брат Раваны. Топот сотрясает соседние ряды. У каждой его вариации есть камень: одни толкают валун вперёд, другие швыряют его в тыл обороны.",
     },
     indrajit: {
       id: "indrajit",
@@ -275,9 +276,12 @@
       ability: "freeze",
       abilityCd: 5500,
       freezeMs: 1800,
+      ability2: "arrowHail",
+      ability2Cd: 9000,
+      hailDamage: 100,
       role: "Змей-стрела",
-      desc: "Замораживает ближайшего героя на ряду",
-      lore: "Сын Раваны, победитель Индры. Его змеиные чары сковывают героя на месте — пока союзник заморожен, ряд беззащитен.",
+      desc: "Сковывает героя на ряду; «Град стрел» бьёт случайных героев на всех рядах",
+      lore: "Сын Раваны, победитель Индры. Змеиные чары сковывают героя, а град стрел обрушивается на всю оборону: заморозка и тяжёлый урон сразу на нескольких рядах.",
     },
     ravana: {
       id: "ravana",
@@ -293,9 +297,46 @@
       breathDamage: 28,
       burnDamage: 8,
       burnTicks: 4,
-      role: "Огненное дыхание",
-      desc: "Дышит огнём на расстоянии и поджигает героев",
-      lore: "Десятиглавый владыка Ланки. Не ждёт укуса вплотную — извергает пламя вдоль ряда, сжигая защитников издалека. Главный кошмар Айодьи.",
+      armyDelay: 40000,
+      rageHpRatio: 0.3,
+      role: "Владыка Ланки",
+      desc: "Огонь, призыв воинов через 40 с и песчаные клоны при ярости",
+      lore: "Десятиглавый владыка Ланки. Дышит пламенем, если его не сразить за 40 секунд — зовёт Воинов Раваны на каждый ряд, а при 30% здоровья творит песчаных клонов и становится ещё грознее.",
+    },
+    sandClone: {
+      id: "sandClone",
+      name: "Песчаный клон",
+      sprite: "sandClone",
+      hp: 420,
+      speed: 0.014,
+      damage: 22,
+      eatRate: 550,
+      ability: "fireBreath",
+      abilityCd: 5000,
+      breathRange: 4.2,
+      breathDamage: 14,
+      burnDamage: 4,
+      burnTicks: 3,
+      isSand: true,
+      summon: true,
+      role: "Клон ярости",
+      desc: "Слабое огнедышащее дыхание (−50%). При смерти рассыпается в песок",
+      lore: "Песчаный двойник Раваны, рождённый в ярости. Дышит огнём слабее оригинала и при гибели осыпается прахом.",
+    },
+    boulder: {
+      id: "boulder",
+      name: "Камень Кумбхакарны",
+      sprite: "boulder",
+      hp: 600,
+      speed: 0.028,
+      damage: 90,
+      eatRate: 350,
+      ability: null,
+      isBoulder: true,
+      summon: true,
+      role: "Валун",
+      desc: "Толкаемый камень с 600 HP — крушит героев на пути",
+      lore: "Огромный валун, который Кумбхакарна катит перед собой. Разбей его стрелами, иначе он сметёт строй.",
     },
   };
 
@@ -699,6 +740,10 @@
     heroPickedCount: document.getElementById("hero-picked-count"),
     heroSlotMax: document.getElementById("hero-slot-max"),
     overlayLevelsBtn: document.getElementById("overlay-levels-btn"),
+    overlayArt: document.getElementById("overlay-art"),
+    ending: document.getElementById("ending"),
+    endingScene: document.getElementById("ending-scene"),
+    endingCaption: document.getElementById("ending-caption"),
     overlay: document.getElementById("overlay"),
     overlayTitle: document.getElementById("overlay-title"),
     overlayText: document.getElementById("overlay-text"),
@@ -1011,41 +1056,181 @@
     state.burns = state.burns.filter((b) => b.target !== hero);
   }
 
-  function spawnEnemy(type, row) {
+  function spawnEnemy(type, row, opts = {}) {
     const def = ENEMIES[type];
-    if (!def) return;
+    if (!def) return null;
     const r = row === "random" ? Math.floor(Math.random() * ROWS) : row;
     const w = CELL_W();
     const h = CELL_H();
     const el = document.createElement("div");
     el.className = "unit enemy";
-    el.innerHTML = `${spriteTag(def.sprite)}<div class="hp-bar"><div class="hp-fill"></div></div>`;
-    const x = GUTTER() + COLS * w + 24;
-    const y = r * h + h / 2;
+    if (def.isBoulder) el.classList.add("boulder-unit");
+    if (def.isSand) el.classList.add("sand-clone");
+    const spriteId = opts.sprite || def.sprite;
+    el.innerHTML = `${spriteTag(spriteId)}<div class="hp-bar"><div class="hp-fill"></div></div>`;
+    const x =
+      opts.x !== undefined ? opts.x : GUTTER() + COLS * w + 24;
+    const y = opts.y !== undefined ? opts.y : r * h + h / 2;
     el.style.left = `${x - w / 2 + 3}px`;
     el.style.top = `${y - h / 2 + 3}px`;
     els.field.appendChild(el);
 
-    state.enemies.push({
+    const now = performance.now();
+    const enemy = {
       ...def,
+      sprite: spriteId,
       row: r,
       x,
       y,
-      maxHp: def.hp,
-      hp: def.hp,
+      maxHp: opts.hp || def.hp,
+      hp: opts.hp || def.hp,
       el,
       eating: null,
       lastEat: 0,
       slowUntil: 0,
       slowFactor: 1,
-      abilityReady: performance.now() + 2000 + Math.random() * 1500,
+      abilityReady: now + 2000 + Math.random() * 1500,
+      ability2Ready: now + 4500 + Math.random() * 2000,
+      rockReady: now + 3500 + Math.random() * 1500,
+      rockMode: def.id === "kumbha" ? (Math.random() < 0.5 ? "push" : "throw") : null,
       etherealUntil: 0,
       enraged: false,
+      raged: false,
+      armySummoned: false,
+      spawnedAt: now,
       dashing: false,
       dashUntil: 0,
       dead: false,
+      summon: !!def.summon || !!opts.summon,
+    };
+    state.enemies.push(enemy);
+    if (!enemy.summon) state.enemiesSpawned++;
+    return enemy;
+  }
+
+  function spawnBoulder(row, x, y) {
+    return spawnEnemy("boulder", row, { x, y, summon: true });
+  }
+
+  function throwBoulderAtHeroes(kumbha) {
+    const rear = state.heroes
+      .filter((h) => !h.dead)
+      .sort((a, b) => a.col - b.col);
+    if (!rear.length) return;
+    const target = rear[Math.floor(Math.random() * Math.min(3, rear.length))];
+    const rock = document.createElement("div");
+    rock.className = "unit enemy boulder-unit";
+    rock.style.position = "absolute";
+    rock.style.left = `${kumbha.x - CELL_W() / 2}px`;
+    rock.style.top = `${kumbha.y - CELL_H() / 2}px`;
+    rock.style.zIndex = "18";
+    rock.innerHTML = spriteTag("boulder");
+    rock.style.transition = "left 0.55s ease-in, top 0.55s ease-in, transform 0.55s";
+    els.field.appendChild(rock);
+    requestAnimationFrame(() => {
+      rock.style.left = `${target.x - CELL_W() / 2}px`;
+      rock.style.top = `${target.y - CELL_H() / 2}px`;
+      rock.style.transform = "rotate(-400deg) scale(1.1)";
     });
-    state.enemiesSpawned++;
+    setTimeout(() => {
+      rock.remove();
+      if (target.dead || state.lost || state.won) return;
+      hurt(target, 120);
+      spawnFx("fx-stomp", target.x - 20, target.y - 20);
+      // splash nearby rear heroes
+      state.heroes.forEach((h) => {
+        if (h.dead || h === target) return;
+        if (Math.abs(h.col - target.col) <= 1 && Math.abs(h.row - target.row) <= 1) {
+          hurt(h, 45);
+        }
+      });
+    }, 560);
+  }
+
+  function freezeHero(hero, ms) {
+    if (!hero || hero.dead) return;
+    const until = performance.now() + (ms || 1800);
+    hero.frozenUntil = Math.max(hero.frozenUntil || 0, until);
+    const fx = document.createElement("div");
+    fx.className = "fx-freeze";
+    hero.el.appendChild(fx);
+    setTimeout(() => fx.remove(), 1200);
+  }
+
+  function castArrowHail(e) {
+    const living = state.heroes.filter((h) => !h.dead);
+    if (!living.length) return false;
+    e.el.classList.add("casting");
+    setTimeout(() => e.el?.classList.remove("casting"), 500);
+    showMsg("Индраджита: Град стрел!", 1600);
+
+    const picks = [...living].sort(() => Math.random() - 0.5).slice(0, 5);
+    picks.forEach((h, i) => {
+      setTimeout(() => {
+        if (h.dead) return;
+        const arrow = document.createElement("div");
+        arrow.className = "fx-arrow-hail";
+        arrow.style.left = `${h.x - 6}px`;
+        arrow.style.top = `${h.y - 30}px`;
+        els.field.appendChild(arrow);
+        setTimeout(() => arrow.remove(), 900);
+        freezeHero(h, e.freezeMs || 1800);
+        hurt(h, e.hailDamage || 100);
+      }, i * 90);
+    });
+    return true;
+  }
+
+  function ravanaSummonArmy(e) {
+    e.armySummoned = true;
+    showMsg("Равана призывает Воинов Раваны!", 2200);
+    for (let row = 0; row < ROWS; row++) {
+      spawnEnemy("armored", row, {
+        x: GUTTER() + COLS * CELL_W() + 40 + row * 8,
+        summon: true,
+      });
+    }
+  }
+
+  function ravanaEnterRage(e) {
+    if (e.raged || e.dead) return;
+    e.raged = true;
+    e.enraged = true;
+    e.speed *= 1.15;
+    showMsg("Равана в ярости! Песчаные клоны!", 2200);
+
+    const img = e.el.querySelector("img");
+    const rageSrc = S()["ravanaRage"];
+    if (img && rageSrc) {
+      img.src = rageSrc;
+      e.sprite = "ravanaRage";
+    }
+    e.el.classList.add("casting");
+    setTimeout(() => e.el?.classList.remove("casting"), 600);
+
+    const row = e.row;
+    let spawned = 0;
+    // Clones appear on Ravana's row cells (skip the first two near the house)
+    for (let c = 2; c < COLS; c++) {
+      const cell = cells[row]?.[c];
+      if (!cell || cell.hero) continue;
+      const pos = cellCenter(row, c);
+      spawnEnemy("sandClone", row, {
+        x: pos.x,
+        y: pos.y,
+        summon: true,
+      });
+      spawned++;
+    }
+    // If the row is packed, still summon clones from the right on that row
+    if (spawned < 2) {
+      for (let i = 0; i < 3; i++) {
+        spawnEnemy("sandClone", row, {
+          x: Math.max(e.x, GUTTER() + CELL_W() * 4) + CELL_W() * (0.6 + i * 0.75),
+          summon: true,
+        });
+      }
+    }
   }
 
   function spawnKaratal(x, y, amount = 25) {
@@ -1142,9 +1327,16 @@
     }
 
     if (unit.hp <= 0) {
-      if (unit.eatRate !== undefined) {
+      if (unit.eatRate !== undefined || unit.isBoulder) {
         unit.dead = true;
-        unit.el.remove();
+        if (unit.isSand) {
+          unit.el.classList.add("sand-dissolve");
+          spawnFx("fx-sand-puff", unit.x - 20, unit.y - 20);
+          const el = unit.el;
+          setTimeout(() => el.remove(), 700);
+        } else {
+          unit.el.remove();
+        }
         state.enemies = state.enemies.filter((e) => e !== unit);
         state.enemiesKilled++;
       } else {
@@ -1182,6 +1374,38 @@
   }
 
   function useEnemyAbility(e, ts) {
+    // Ravana timed / rage passives
+    if (e.id === "ravana" && !e.dead) {
+      if (!e.armySummoned && ts - (e.spawnedAt || ts) >= (e.armyDelay || 40000)) {
+        ravanaSummonArmy(e);
+      }
+      if (!e.raged && e.hp / e.maxHp <= (e.rageHpRatio || 0.3)) {
+        ravanaEnterRage(e);
+      }
+    }
+
+    // Kumbhakarna rock (every 10s) — variant chosen at spawn
+    if (e.id === "kumbha" && e.rockMode && ts >= (e.rockReady || 0)) {
+      e.el.classList.add("casting");
+      setTimeout(() => e.el?.classList.remove("casting"), 400);
+      if (e.rockMode === "push") {
+        showMsg("Кумбхакарна толкает камень!", 1400);
+        spawnBoulder(e.row, e.x - CELL_W() * 0.85, e.y);
+      } else {
+        showMsg("Кумбхакарна швыряет камень!", 1400);
+        throwBoulderAtHeroes(e);
+      }
+      e.rockReady = ts + (e.rockCd || 10000);
+    }
+
+    // Secondary ability (Indrajit hail)
+    if (e.ability2 && ts >= (e.ability2Ready || 0)) {
+      if (e.ability2 === "arrowHail") {
+        castArrowHail(e);
+        e.ability2Ready = ts + (e.ability2Cd || 9000);
+      }
+    }
+
     if (!e.ability || ts < e.abilityReady) return;
     const cd = e.abilityCd || 6000;
 
@@ -1217,11 +1441,7 @@
       if (target) {
         e.el.classList.add("casting");
         setTimeout(() => e.el?.classList.remove("casting"), 400);
-        target.frozenUntil = ts + (e.freezeMs || 1800);
-        const fx = document.createElement("div");
-        fx.className = "fx-freeze";
-        target.el.appendChild(fx);
-        setTimeout(() => fx.remove(), 1200);
+        freezeHero(target, e.freezeMs || 1800);
         e.abilityReady = ts + cd;
       }
     } else if (e.ability === "fireBreath") {
@@ -1332,6 +1552,9 @@
       ? ` Открыты герои: ${unlockedHeroes.map((id) => HEROES[id].name).join(", ")}.`
       : "";
     const nextId = lvl.id + 1;
+    els.overlay.classList.remove("overlay-defeat");
+    els.overlay.classList.add("overlay-victory");
+    setOverlayArt(["rama", "hanuman", "sugriva"]);
     els.overlayTitle.textContent = lvl.tutorial
       ? "Обучение пройдено!"
       : `Уровень ${lvl.id} пройден!`;
@@ -1625,7 +1848,7 @@
 
       if (e.slowUntil && ts > e.slowUntil) e.slowFactor = 1;
 
-      useEnemyAbility(e, ts);
+      if (!e.isBoulder) useEnemyAbility(e, ts);
 
       const heroInFront = cells[e.row]
         ?.map((c) => c.hero)
@@ -1635,7 +1858,7 @@
       if (heroInFront && !(e.dashing && ts < e.dashUntil)) {
         e.eating = heroInFront;
         e.el.classList.add("eating");
-        if (ts - e.lastEat >= e.eatRate) {
+        if (ts - e.lastEat >= (e.eatRate || 500)) {
           e.lastEat = ts;
           hurt(heroInFront, e.damage);
         }
@@ -1651,6 +1874,13 @@
       }
 
       if (e.x < GUTTER() + CELL_W() * 0.12) {
+        if (e.isBoulder) {
+          // Boulder smashes the house edge — remove it, don't auto-lose
+          e.dead = true;
+          e.el.remove();
+          state.enemies = state.enemies.filter((x) => x !== e);
+          continue;
+        }
         const mower = state.mowers[e.row];
         if (mower && !mower.used && !mower.firing) {
           activateMower(e.row);
@@ -1679,6 +1909,19 @@
     const pausedFor = performance.now() - (state.pauseStarted || performance.now());
     state.waveStart += pausedFor;
     if (state.prepUntil) state.prepUntil += pausedFor;
+    state.enemies.forEach((e) => {
+      e.abilityReady = (e.abilityReady || 0) + pausedFor;
+      if (e.ability2Ready) e.ability2Ready += pausedFor;
+      if (e.rockReady) e.rockReady += pausedFor;
+      if (e.spawnedAt) e.spawnedAt += pausedFor;
+      if (e.slowUntil) e.slowUntil += pausedFor;
+      if (e.etherealUntil) e.etherealUntil += pausedFor;
+      if (e.dashUntil) e.dashUntil += pausedFor;
+    });
+    state.heroes.forEach((h) => {
+      if (h.frozenUntil) h.frozenUntil += pausedFor;
+      if (h.windupUntil) h.windupUntil += pausedFor;
+    });
     state.paused = false;
     state.lastTs = performance.now();
     els.pauseMenu?.classList.add("hidden");
@@ -1693,7 +1936,9 @@
     state.karatalsOnField.forEach((k) => k.el.remove());
     state.mowers.forEach((m) => m.el.remove());
     els.field
-      .querySelectorAll(".fx-breath, .fx-stomp, .fx-freeze, .fx-crush, .fx-sita-fire")
+      .querySelectorAll(
+        ".fx-breath, .fx-stomp, .fx-freeze, .fx-crush, .fx-sita-fire, .fx-arrow-hail, .fx-sand-puff"
+      )
       .forEach((n) => n.remove());
   }
 
@@ -1724,6 +1969,12 @@
     els.overlay.classList.add("hidden");
     els.pauseMenu?.classList.add("hidden");
     els.message.classList.add("hidden");
+    els.ending?.classList.add("hidden");
+  }
+
+  function setOverlayArt(ids) {
+    if (!els.overlayArt) return;
+    els.overlayArt.innerHTML = ids.map((id) => spriteTag(id)).join("");
   }
 
   function defeat() {
@@ -1734,10 +1985,83 @@
     hideDialogue();
     els.app.classList.remove("app-paused");
     els.pauseMenu?.classList.add("hidden");
+    els.ending?.classList.add("hidden");
+    els.overlay.classList.remove("overlay-victory");
+    els.overlay.classList.add("overlay-defeat");
+    setOverlayArt(["spirit", "ravana", "rakshasa", "kumbha"]);
     els.overlayTitle.textContent = "Айодья пала…";
     els.overlayText.textContent =
-      "Ракшасы прорвали оборону. Равана торжествует — но дхарма ждёт новой попытки.";
+      "Ракшасы прорвали оборону. Храмы горят, караталы умолкли. Равана торжествует — но дхарма ждёт новой попытки.";
     els.overlay.classList.remove("hidden");
+  }
+
+  function showVictoryOverlay() {
+    els.overlay.classList.remove("overlay-defeat");
+    els.overlay.classList.add("overlay-victory");
+    setOverlayArt(["rama", "sita", "hanuman", "lakshmana", "sugriva"]);
+    els.overlayTitle.textContent = "Победа дхармы!";
+    els.overlayText.textContent =
+      "Равана повержен! Герои Рамаяны отстояли Айодью и вернулись домой. Караталы звенят в честь победы.";
+    els.overlay.classList.remove("hidden");
+    showMsg("ॐ Победа!", 3000);
+  }
+
+  function playEndingCutscene(done) {
+    const root = els.ending;
+    const scene = els.endingScene;
+    const caption = els.endingCaption;
+    if (!root || !scene || !caption) {
+      done();
+      return;
+    }
+
+    root.classList.remove("hidden");
+    scene.className = "ending-scene";
+    scene.innerHTML = "";
+    caption.textContent = "Последний удар дхармы…";
+
+    const heroes = ["rama", "hanuman", "sita", "lakshmana", "sugriva", "jambavan"];
+    heroes.forEach((id, i) => {
+      const img = document.createElement("img");
+      img.className = "ending-actor";
+      img.src = S()[id] || "";
+      img.style.left = `${18 + i * 48}px`;
+      scene.appendChild(img);
+    });
+
+    const ravana = document.createElement("img");
+    ravana.className = "ending-actor ravana";
+    ravana.src = S()["ravanaRage"] || S()["ravana"] || "";
+    ravana.style.left = "78%";
+    scene.appendChild(ravana);
+
+    const temple = document.createElement("img");
+    temple.className = "ending-actor temple-goal";
+    temple.src = S()["temple"] || "";
+    scene.appendChild(temple);
+
+    setTimeout(() => {
+      ravana.classList.add("fallen");
+      caption.textContent = "Равана пал! Герои победили!";
+    }, 1600);
+
+    setTimeout(() => {
+      scene.classList.add("ayodhya");
+      caption.textContent = "Возвращение в Айодью…";
+      scene.querySelectorAll(".ending-actor:not(.ravana):not(.temple-goal)").forEach((el, i) => {
+        el.style.left = `${42 + i * 36}%`;
+      });
+      ravana.style.opacity = "0";
+    }, 3400);
+
+    setTimeout(() => {
+      caption.textContent = "Дома снова звенят караталы.";
+    }, 5200);
+
+    setTimeout(() => {
+      root.classList.add("hidden");
+      done();
+    }, 7000);
   }
 
   function victory() {
@@ -1748,11 +2072,14 @@
     hideDialogue();
     els.app.classList.remove("app-paused");
     els.pauseMenu?.classList.add("hidden");
-    els.overlayTitle.textContent = "Победа дхармы!";
-    els.overlayText.textContent =
-      "Равана повержен! Герои Рамаяны отстояли Айодью. Караталы звенят в честь победы.";
-    els.overlay.classList.remove("hidden");
-    showMsg("ॐ Победа!", 3000);
+    const isFinale =
+      state.levelIndex >= state.levels.length - 1 ||
+      currentLevel()?.id === 10;
+    if (isFinale) {
+      playEndingCutscene(showVictoryOverlay);
+    } else {
+      showVictoryOverlay();
+    }
   }
 
   function resetGame(levelIndex = state.pendingLevelIndex || 0) {
@@ -1811,6 +2138,7 @@
     els.pauseMenu?.classList.add("hidden");
     els.heroSelect?.classList.add("hidden");
     els.message?.classList.add("hidden");
+    els.ending?.classList.add("hidden");
     renderLevelSelect();
     els.levelSelect?.classList.remove("hidden");
   }
@@ -1978,7 +2306,9 @@
     if (!list) return;
     list.innerHTML = "";
     const entries =
-      state.codexTab === "heroes" ? Object.values(HEROES) : Object.values(ENEMIES);
+      state.codexTab === "heroes"
+        ? Object.values(HEROES)
+        : Object.values(ENEMIES).filter((e) => !e.isBoulder);
 
     entries.forEach((entry, i) => {
       const item = document.createElement("button");
@@ -2029,8 +2359,23 @@
       }
     } else {
       stats.push(`Здоровье: ${entry.hp}`);
-      stats.push(`Урон в ближнем бою: ${entry.damage}`);
+      if (entry.damage) stats.push(`Урон в ближнем бою: ${entry.damage}`);
       stats.push(`Способность: ${entry.role}`);
+      if (entry.id === "kumbha") {
+        stats.push("Камень (раз в 10 с): толчок валуна (600 HP) или бросок в тыл — 50/50");
+      }
+      if (entry.id === "indrajit") {
+        stats.push("Град стрел: 5 стрел, сковывание и 100 урона по случайным героям");
+      }
+      if (entry.id === "ravana") {
+        stats.push("Через 40 с без смерти: Воины Раваны на каждый ряд");
+        stats.push("При 30% HP: ярость, смена облика и песчаные клоны на его ряду");
+      }
+      if (entry.isSand) {
+        stats.push("При смерти рассыпается в песок");
+        stats.push("Огненное дыхание ослаблено на 50%");
+      }
+      if (entry.isBoulder) stats.push("Валун: 600 HP, крушит героев на пути");
       stats.push(entry.desc);
     }
     els.codexStats.innerHTML = stats.map((s) => `<li>${s}</li>`).join("");

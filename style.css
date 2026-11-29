@@ -1097,6 +1097,63 @@ body {
   background: radial-gradient(ellipse at center, rgba(45, 25, 8, 0.92), rgba(10, 8, 5, 0.96));
 }
 
+.overlay.overlay-defeat {
+  background: radial-gradient(ellipse at center, rgba(60, 8, 12, 0.94), rgba(8, 4, 6, 0.97));
+}
+
+.overlay.overlay-defeat .panel {
+  border-color: #a04040;
+  background: linear-gradient(160deg, #3a1018 0%, #14080c 100%);
+}
+
+.overlay.overlay-defeat .panel h2 {
+  color: #e07070;
+}
+
+.overlay.overlay-victory {
+  background: radial-gradient(ellipse at center, rgba(40, 55, 20, 0.92), rgba(8, 10, 5, 0.96));
+}
+
+.overlay-art {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 8px;
+  min-height: 72px;
+  margin-bottom: 12px;
+}
+
+.overlay-art .pixel-sprite {
+  width: 56px;
+  height: 56px;
+  image-rendering: pixelated;
+}
+
+.overlay.overlay-defeat .overlay-art .pixel-sprite {
+  filter: drop-shadow(0 0 6px rgba(200, 40, 40, 0.45));
+  animation: defeat-bob 1.4s ease-in-out infinite;
+}
+
+.overlay.overlay-defeat .overlay-art .pixel-sprite:nth-child(2) {
+  animation-delay: 0.2s;
+  width: 68px;
+  height: 68px;
+}
+
+.overlay.overlay-victory .overlay-art .pixel-sprite {
+  animation: victory-bob 1.2s ease-in-out infinite;
+}
+
+@keyframes defeat-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes victory-bob {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-6px) scale(1.05); }
+}
+
 .panel {
   max-width: 440px;
   padding: 36px 32px;
@@ -1105,6 +1162,138 @@ body {
   border: 2px solid var(--gold);
   border-radius: 8px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+
+/* Ending cutscene */
+.ending-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 220;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    linear-gradient(180deg, rgba(20, 40, 80, 0.35), rgba(60, 30, 10, 0.55)),
+    radial-gradient(ellipse at 50% 80%, #c47a0a 0%, #3a2410 45%, #0c0804 100%);
+}
+
+.ending-stage {
+  width: min(640px, 94vw);
+  text-align: center;
+}
+
+.ending-scene {
+  position: relative;
+  height: 220px;
+  margin-bottom: 18px;
+  border: 2px solid rgba(240, 215, 140, 0.35);
+  border-radius: 8px;
+  background:
+    linear-gradient(180deg, #6a9ad8 0%, #c8e0f8 40%, #d4b070 40%, #8b5a2b 100%);
+  overflow: hidden;
+}
+
+.ending-scene.ayodhya {
+  background:
+    linear-gradient(180deg, #f0c878 0%, #e8a040 35%, #6aab5a 35%, #3d7a3d 100%);
+}
+
+.ending-actor {
+  position: absolute;
+  bottom: 28px;
+  width: 56px;
+  height: 56px;
+  image-rendering: pixelated;
+  transition: left 1.6s ease-in-out, bottom 0.6s ease, opacity 0.5s, transform 0.5s;
+}
+
+.ending-actor.ravana {
+  width: 72px;
+  height: 72px;
+  filter: drop-shadow(0 0 8px rgba(180, 20, 20, 0.5));
+}
+
+.ending-actor.ravana.fallen {
+  transform: rotate(90deg) translateY(20px);
+  opacity: 0.35;
+  filter: grayscale(0.8);
+}
+
+.ending-actor.temple-goal {
+  width: 64px;
+  height: 64px;
+  bottom: 24px;
+  right: 18px;
+  left: auto;
+  opacity: 0;
+  transition: opacity 0.8s;
+}
+
+.ending-scene.ayodhya .ending-actor.temple-goal {
+  opacity: 1;
+}
+
+.ending-caption {
+  font-family: Cinzel, serif;
+  font-size: 1.15rem;
+  color: var(--gold);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+  min-height: 2.4em;
+}
+
+.unit.enemy.boulder-unit .pixel-sprite {
+  width: 110%;
+  height: 110%;
+  animation: boulder-roll 0.6s linear infinite;
+}
+
+@keyframes boulder-roll {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-360deg); }
+}
+
+.unit.enemy.sand-dissolve {
+  animation: sand-dissolve 0.7s ease-in forwards;
+  pointer-events: none;
+}
+
+@keyframes sand-dissolve {
+  0% { opacity: 1; filter: none; transform: scale(1); }
+  40% { opacity: 0.85; filter: saturate(0.4) brightness(1.3); }
+  100% { opacity: 0; filter: blur(3px); transform: scale(1.3) translateY(10px); }
+}
+
+.fx-arrow-hail {
+  position: absolute;
+  pointer-events: none;
+  z-index: 25;
+  width: 12px;
+  height: 28px;
+  background: linear-gradient(180deg, #60d0ff, #2060a0);
+  clip-path: polygon(50% 0, 100% 30%, 70% 30%, 70% 100%, 30% 100%, 30% 30%, 0 30%);
+  animation: arrow-hail-fall 0.85s ease-in forwards;
+}
+
+@keyframes arrow-hail-fall {
+  0% { transform: translateY(-80px) rotate(-10deg); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translateY(0) rotate(8deg); opacity: 0.85; }
+}
+
+.fx-sand-puff {
+  position: absolute;
+  z-index: 22;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(212, 184, 106, 0.8), transparent 70%);
+  animation: sand-puff 0.7s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes sand-puff {
+  from { transform: scale(0.4); opacity: 1; }
+  to { transform: scale(1.8); opacity: 0; }
 }
 
 .panel h2 {
@@ -1490,6 +1679,17 @@ body {
 .unit.enemy .pixel-sprite {
   transform-origin: center bottom;
   animation: enemy-walk 0.55s steps(2) infinite;
+}
+
+.unit.enemy.boulder-unit .pixel-sprite {
+  width: 110%;
+  height: 110%;
+  animation: boulder-roll 0.6s linear infinite;
+}
+
+.unit.enemy.sand-clone .pixel-sprite {
+  filter: sepia(0.35) saturate(0.85);
+  animation: enemy-walk 0.7s steps(2) infinite;
 }
 
 .unit.enemy.eating .pixel-sprite {

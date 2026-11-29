@@ -237,6 +237,53 @@
     px(ctx, 5, 9, "#F0D78C", 6, 1); // jewelry
   });
 
+  SPRITES.ravanaRage = makeSprite((ctx) => {
+    // fiercer multi-headed Ravana in rage
+    px(ctx, 4, 13, "#2A0810", 3, 3);
+    px(ctx, 9, 13, "#2A0810", 3, 3);
+    px(ctx, 3, 7, "#A01028", 10, 6);
+    px(ctx, 4, 3, "#2A6A35", 8, 4);
+    px(ctx, 1, 3, "#2A6A35", 3, 4);
+    px(ctx, 12, 3, "#2A6A35", 3, 4);
+    px(ctx, 0, 2, "#1A5028", 2, 3);
+    px(ctx, 14, 2, "#1A5028", 2, 3);
+    px(ctx, 2, 0, "#FFD000", 12, 2);
+    px(ctx, 5, 0, "#FF4040", 6, 1);
+    px(ctx, 5, 4, "#FFE060");
+    px(ctx, 10, 4, "#FFE060");
+    px(ctx, 2, 5, "#FF2020");
+    px(ctx, 13, 5, "#FF2020");
+    px(ctx, 6, 5, "#FF8080", 4, 1);
+    px(ctx, 4, 9, "#FFD000", 8, 1);
+    px(ctx, 7, 10, "#FF6000", 2, 2); // flame core
+  });
+
+  SPRITES.sandClone = makeSprite((ctx) => {
+    // sandy silhouette of Ravana
+    px(ctx, 5, 13, "#8B6914", 2, 3);
+    px(ctx, 9, 13, "#8B6914", 2, 3);
+    px(ctx, 4, 8, "#C4A35A", 8, 5);
+    px(ctx, 5, 4, "#D4B86A", 6, 4);
+    px(ctx, 2, 4, "#C4A35A", 3, 3);
+    px(ctx, 11, 4, "#C4A35A", 3, 3);
+    px(ctx, 3, 1, "#E8D090", 10, 2);
+    px(ctx, 6, 5, "#6B5020");
+    px(ctx, 9, 5, "#6B5020");
+    px(ctx, 5, 9, "#E8D090", 6, 1);
+    px(ctx, 4, 12, "#A08040", 2, 1);
+    px(ctx, 10, 12, "#A08040", 2, 1);
+  });
+
+  SPRITES.boulder = makeSprite((ctx) => {
+    // large rolling stone
+    px(ctx, 2, 4, "#5A5A5A", 12, 10);
+    px(ctx, 3, 3, "#7A7A7A", 10, 2);
+    px(ctx, 4, 5, "#9A9A9A", 4, 3);
+    px(ctx, 9, 9, "#3A3A3A", 3, 3);
+    px(ctx, 6, 8, "#6A6A6A", 3, 2);
+    px(ctx, 5, 12, "#4A4A4A", 6, 2);
+  });
+
   SPRITES.temple = makeSprite((ctx) => {
     // chariot / sacred ram with wheels
     px(ctx, 2, 11, "#5A3A18", 3, 3); // wheel L

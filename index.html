@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=5" />
+  <link rel="stylesheet" href="style.css?v=6" />
 </head>
 <body>
   <div id="boot-error" class="boot-error hidden" role="alert"></div>
@@ -121,6 +121,7 @@
 
   <div id="overlay" class="overlay hidden">
     <div class="panel">
+      <div id="overlay-art" class="overlay-art" aria-hidden="true"></div>
       <h2 id="overlay-title">Победа</h2>
       <p id="overlay-text"></p>
       <div class="panel-actions">
@@ -128,6 +129,13 @@
         <button type="button" id="overlay-levels-btn" class="btn">К выбору уровней</button>
         <button type="button" id="overlay-menu-btn" class="btn btn-ghost">В главное меню</button>
       </div>
+    </div>
+  </div>
+
+  <div id="ending" class="ending-screen hidden" aria-live="polite">
+    <div class="ending-stage">
+      <div id="ending-scene" class="ending-scene"></div>
+      <p id="ending-caption" class="ending-caption"></p>
     </div>
   </div>
 
@@ -178,8 +186,8 @@
     </div>
   </div>
 
-  <script src="sprites.js?v=5"></script>
-  <script src="game.js?v=5"></script>
+  <script src="sprites.js?v=6"></script>
+  <script src="game.js?v=6"></script>
   <noscript>Включи JavaScript, иначе игра не запустится.</noscript>
 </body>
 </html>
