@@ -74,19 +74,38 @@
     return `Пройдено до ур. ${maxCleared}`;
   }
 
+  function progressChecksum(payload) {
+    const salt = "rama-vs-rakshasas-v1";
+    const text = salt + payload;
+    let hash = 2166136261;
+    for (let i = 0; i < text.length; i++) {
+      hash ^= text.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    return (hash >>> 0).toString(36);
+  }
+
   function encodeProgress(progress = loadProgress()) {
     const payload = JSON.stringify(normalizeProgress(progress));
     const b64 = btoa(unescape(encodeURIComponent(payload)));
-    return `RAMA-${b64}`;
+    return `RAMA1.${b64}.${progressChecksum(payload)}`;
   }
 
   function decodeProgress(code) {
     const raw = String(code || "").trim();
     if (!raw) throw new Error("Пустой код");
-    const body = raw.startsWith("RAMA-") ? raw.slice(5) : raw;
-    const json = decodeURIComponent(escape(atob(body)));
-    const data = JSON.parse(json);
-    return normalizeProgress(data);
+
+    // Signed codes: RAMA1.<base64>.<checksum>
+    if (raw.startsWith("RAMA1.")) {
+      const parts = raw.split(".");
+      if (parts.length !== 3) throw new Error("Битый код");
+      const json = decodeURIComponent(escape(atob(parts[1])));
+      if (progressChecksum(json) !== parts[2]) throw new Error("Подделка");
+      return normalizeProgress(JSON.parse(json));
+    }
+
+    // Reject unsigned / hand-edited codes so free unlock is not trivial.
+    throw new Error("Нужен код из игры");
   }
 
   function isHeroUnlocked(id, maxCleared = loadProgress().maxCleared) {
@@ -640,8 +659,6 @@
     saveCode: document.getElementById("save-code"),
     saveExportBtn: document.getElementById("save-export-btn"),
     saveImportBtn: document.getElementById("save-import-btn"),
-    saveRestoreLevel: document.getElementById("save-restore-level"),
-    saveRestoreBtn: document.getElementById("save-restore-btn"),
     saveFeedback: document.getElementById("save-feedback"),
     codexClose: document.getElementById("codex-close"),
     codexList: document.getElementById("codex-list"),
@@ -2114,7 +2131,6 @@
     if (els.saveStatus) {
       els.saveStatus.textContent = `Сейчас: ${progressLabel(progress.maxCleared)}. Автосохранение в этом браузере включено.`;
     }
-    if (els.saveRestoreLevel) els.saveRestoreLevel.value = String(progress.maxCleared);
     if (els.saveCode && !els.saveCode.value.trim()) {
       els.saveCode.value = encodeProgress(progress);
     }
@@ -2159,23 +2175,12 @@
     try {
       const next = decodeProgress(els.saveCode?.value || "");
       saveProgress(next);
+      if (els.saveCode) els.saveCode.value = encodeProgress(next);
       refreshSaveUi();
       setSaveFeedback(`Прогресс загружен: ${progressLabel(next.maxCleared)}.`, true);
     } catch (_) {
-      setSaveFeedback("Не удалось прочитать код. Проверь, что он скопирован полностью.");
+      setSaveFeedback("Код неверный или поддельный. Нужен код, который выдала сама игра.");
     }
-  }
-
-  function restoreProgressByLevel() {
-    const value = Number(els.saveRestoreLevel?.value);
-    if (!Number.isFinite(value)) {
-      setSaveFeedback("Выбери уровень для восстановления.");
-      return;
-    }
-    const next = saveProgress({ maxCleared: value });
-    if (els.saveCode) els.saveCode.value = encodeProgress(next);
-    refreshSaveUi();
-    setSaveFeedback(`Восстановлено: ${progressLabel(next.maxCleared)}.`, true);
   }
 
   function renderLevelSelect() {
@@ -2479,10 +2484,6 @@
     els.saveImportBtn?.addEventListener("click", (e) => {
       e.preventDefault();
       importProgressCode();
-    });
-    els.saveRestoreBtn?.addEventListener("click", (e) => {
-      e.preventDefault();
-      restoreProgressByLevel();
     });
     document.getElementById("restart-btn")?.addEventListener("click", (e) => {
       e.preventDefault();
