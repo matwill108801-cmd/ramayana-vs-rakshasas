@@ -1625,14 +1625,17 @@
       }
     }
 
-    state.naturalKaratalTimer += dt;
-    if (state.naturalKaratalTimer > 6500) {
-      state.naturalKaratalTimer = 0;
-      spawnKaratal(
-        GUTTER() + 40 + Math.random() * (COLS * CELL_W() - 80),
-        20 + Math.random() * (ROWS * CELL_H() - 40),
-        25
-      );
+    // No sky karatals during prep — opening wallet should stay predictable.
+    if (!state.prepUntil) {
+      state.naturalKaratalTimer += dt;
+      if (state.naturalKaratalTimer > 6500) {
+        state.naturalKaratalTimer = 0;
+        spawnKaratal(
+          GUTTER() + 40 + Math.random() * (COLS * CELL_W() - 80),
+          20 + Math.random() * (ROWS * CELL_H() - 40),
+          25
+        );
+      }
     }
 
     updatePrepBanner(ts);
@@ -2059,11 +2062,8 @@
     });
     const lvl = currentLevel();
     state.tutorial = !!lvl?.tutorial;
-    if (!state.tutorial) {
-      // Small economy scaling so mid/late levels stay playable.
-      const bonus = state.sandboxMode ? 50 : Math.min(35, Math.max(0, lvl.id - 1) * 4);
-      state.karatals = 50 + bonus;
-    }
+    // Same opening economy every level; later pressure is handled by waves, not start cash.
+    state.karatals = state.sandboxMode ? 100 : 50;
     state.preWaveSpawns = lvl?.preSpawns ? [...lvl.preSpawns] : [];
     state.totalEnemiesPlanned = countLevelEnemies(lvl);
     document.querySelectorAll(".seed").forEach((el) => {
