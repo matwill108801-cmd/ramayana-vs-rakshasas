@@ -20,6 +20,7 @@
 
   const SAVE_KEY = "ramayana_progress_v1";
   const MAX_TEAM = 5;
+  const PREP_MS = 10000;
   // Hero unlocks when maxCleared >= unlockAt (-1 = from the start)
   const HERO_UNLOCK = {
     rishi: -1,
@@ -654,6 +655,7 @@
     levelIndex: 0,
     waveInLevel: 0,
     waveStart: 0,
+    prepUntil: 0,
     spawned: new Set(),
     betweenWaves: false,
     lastTs: 0,
@@ -1242,17 +1244,45 @@
   }
 
   function startWave() {
-    state.waveStart = performance.now();
+    const now = performance.now();
+    const withPrep = state.waveInLevel === 0;
+    state.waveStart = now + (withPrep ? PREP_MS : 0);
+    state.prepUntil = withPrep ? state.waveStart : 0;
     state.spawned = new Set();
     state.betweenWaves = false;
     const wave = currentWave();
     const lvl = currentLevel();
     if (!wave) return;
-    const title = lvl?.tutorial
-      ? wave.label
-      : `Уровень ${lvl.id}: ${wave.label}`;
-    showMsg(title, 2200);
+    if (withPrep) {
+      els.message.textContent = `Подготовка: ${PREP_MS / 1000}`;
+      els.message.classList.remove("hidden");
+      clearTimeout(showMsg._t);
+    } else {
+      const title = lvl?.tutorial
+        ? wave.label
+        : `Уровень ${lvl.id}: ${wave.label}`;
+      showMsg(title, 2200);
+    }
     updateUI();
+  }
+
+  function updatePrepBanner(ts) {
+    if (!state.prepUntil) return;
+    if (ts >= state.prepUntil) {
+      state.prepUntil = 0;
+      const wave = currentWave();
+      const lvl = currentLevel();
+      if (!wave) return;
+      const title = lvl?.tutorial
+        ? wave.label
+        : `Уровень ${lvl.id}: ${wave.label}`;
+      showMsg(title, 2200);
+      return;
+    }
+    const sec = Math.max(1, Math.ceil((state.prepUntil - ts) / 1000));
+    els.message.textContent = `Подготовка: ${sec}`;
+    els.message.classList.remove("hidden");
+    clearTimeout(showMsg._t);
   }
 
   function advanceAfterWaveClear() {
@@ -1466,19 +1496,26 @@
       );
     }
 
+    updatePrepBanner(ts);
+
     if (!state.betweenWaves && !state.won && !state.lost) {
       const wave = currentWave();
       if (wave) {
         const elapsed = ts - state.waveStart;
-        wave.spawns.forEach((spawn, i) => {
-          if (!state.spawned.has(i) && elapsed >= spawn[0]) {
-            state.spawned.add(i);
-            spawnEnemy(spawn[1], spawn[2]);
-          }
-        });
+        if (elapsed >= 0) {
+          wave.spawns.forEach((spawn, i) => {
+            if (!state.spawned.has(i) && elapsed >= spawn[0]) {
+              state.spawned.add(i);
+              spawnEnemy(spawn[1], spawn[2]);
+            }
+          });
 
-        if (state.spawned.size >= wave.spawns.length && state.enemies.length === 0) {
-          advanceAfterWaveClear();
+          if (
+            state.spawned.size >= wave.spawns.length &&
+            state.enemies.length === 0
+          ) {
+            advanceAfterWaveClear();
+          }
         }
       }
     }
@@ -1641,6 +1678,7 @@
     if (!state.paused || state.dialogueOpen) return;
     const pausedFor = performance.now() - (state.pauseStarted || performance.now());
     state.waveStart += pausedFor;
+    if (state.prepUntil) state.prepUntil += pausedFor;
     state.paused = false;
     state.lastTs = performance.now();
     els.pauseMenu?.classList.add("hidden");
@@ -1741,6 +1779,7 @@
       levels: buildLevels(),
       levelIndex,
       waveInLevel: 0,
+      prepUntil: 0,
       tutorial: false,
       tutorialStep: 0,
       totalEnemiesPlanned: 0,
