@@ -391,6 +391,18 @@
     },
   };
 
+  function enemyPoolForLevel(levelId, waveIndex) {
+    // Unlock by campaign theme: spirits → rakshasas → asuras → armor → bosses.
+    const pool = ["spirit"];
+    if (levelId >= 2) pool.push("rakshasa");
+    if (levelId >= 3) pool.push("asura");
+    if (levelId >= 4) pool.push("armored");
+    const allowHeavy = levelId >= 5 && (waveIndex === 0 || waveIndex === 1);
+    if (allowHeavy && levelId >= 5) pool.push("kumbha");
+    if (allowHeavy && levelId >= 6) pool.push("indrajit");
+    return pool;
+  }
+
   function buildPointWave(levelId, waveIndex, budgetMin, budgetMax, forceBoss = false) {
     const budget = randInt(budgetMin, budgetMax);
     const spawns = [];
@@ -399,13 +411,7 @@
     let heavyEscorted = false;
     let heavyCount = 0;
     const heavyCap = levelId <= 4 ? 0 : levelId <= 7 ? 1 : 2;
-    const allowHeavyInWave2 = waveIndex === 1 && levelId >= 5;
-
-    const pool = ["spirit", "rakshasa", "asura", "armored"];
-    if (allowHeavyInWave2 || waveIndex === 0) {
-      if (levelId >= 5) pool.push("kumbha");
-      if (levelId >= 6) pool.push("indrajit");
-    }
+    const pool = enemyPoolForLevel(levelId, waveIndex);
 
     if (forceBoss) {
       spawns.push([Math.floor(t), "ravana", 2]);
@@ -419,7 +425,7 @@
         const p = ENEMY_POINTS[type];
         const isHeavy = type === "kumbha" || type === "indrajit";
         if (isHeavy && heavyCount >= heavyCap) return false;
-        if (waveIndex === 0 && (type === "kumbha" || type === "indrajit")) {
+        if (waveIndex === 0 && isHeavy) {
           // Reserve 2 cheap escorts if heavy enters wave 1
           return !heavyEscorted && p + 2 <= remaining;
         }
@@ -513,13 +519,14 @@
     for (let id = 1; id <= 10; id++) {
       const preSpawns = [];
       const preCount = id <= 3 ? 3 : id <= 7 ? 4 : 5;
-      const armoredChance = id <= 3 ? 0.2 : id <= 7 ? 0.4 : 0.55;
+      // Pre-wave follows the same unlock curve as main waves.
       for (let i = 0; i < preCount; i++) {
-        preSpawns.push([
-          2400 + i * 1550,
-          Math.random() < armoredChance ? "armored" : "spirit",
-          "random",
-        ]);
+        let type = "spirit";
+        const roll = Math.random();
+        if (id >= 4 && roll < (id <= 7 ? 0.28 : 0.4)) type = "armored";
+        else if (id >= 3 && roll < 0.35) type = "asura";
+        else if (id >= 2 && roll < 0.45) type = "rakshasa";
+        preSpawns.push([2400 + i * 1550, type, "random"]);
       }
       const w1Min = id <= 3 ? 5 : id <= 7 ? 6 : 7;
       const w1Max = id <= 3 ? 8 : id <= 7 ? 9 : 10;
