@@ -362,26 +362,47 @@
     const budget = randInt(budgetMin, budgetMax);
     const spawns = [];
     let points = 0;
-    let t = 3500 + Math.random() * 1200;
+    let t = 3200 + Math.random() * 1100;
+    let heavyEscorted = false;
 
     const pool = ["spirit", "rakshasa", "asura", "armored"];
     if (levelId >= 5) pool.push("kumbha");
     if (levelId >= 6) pool.push("indrajit");
-    if (forceBoss) pool.push("ravana");
 
-    while (points < budget) {
-      const type = pool[randInt(0, pool.length - 1)];
-      const p = ENEMY_POINTS[type];
-      if (points + p > budget + 1) continue;
-      spawns.push([Math.floor(t), type, "random"]);
-      points += p;
-      t += 1800 + Math.random() * 1800;
+    if (forceBoss) {
+      spawns.push([Math.floor(t), "ravana", 2]);
+      points += ENEMY_POINTS.ravana;
+      t += 1700;
     }
 
-    if (waveIndex === 0 && spawns.some((s) => s[1] === "kumbha" || s[1] === "indrajit")) {
-      // If heavy enemy appears in wave 1, escort with cheap units
-      spawns.push([Math.floor(t), "spirit", "random"]);
-      spawns.push([Math.floor(t + 1200), "rakshasa", "random"]);
+    while (points < budget) {
+      const remaining = budget - points;
+      const candidates = pool.filter((type) => {
+        const p = ENEMY_POINTS[type];
+        if (waveIndex === 0 && (type === "kumbha" || type === "indrajit")) {
+          // Reserve 2 cheap escorts if heavy enters wave 1
+          return !heavyEscorted && p + 2 <= remaining;
+        }
+        return p <= remaining;
+      });
+      if (!candidates.length) break;
+
+      const type = candidates[randInt(0, candidates.length - 1)];
+      const p = ENEMY_POINTS[type];
+
+      if (waveIndex === 0 && (type === "kumbha" || type === "indrajit") && !heavyEscorted) {
+        spawns.push([Math.floor(t), type, "random"]);
+        spawns.push([Math.floor(t + 900), Math.random() < 0.5 ? "spirit" : "rakshasa", "random"]);
+        spawns.push([Math.floor(t + 1800), Math.random() < 0.5 ? "spirit" : "rakshasa", "random"]);
+        points += p + 2;
+        heavyEscorted = true;
+        t += 2200 + Math.random() * 1000;
+        continue;
+      }
+
+      spawns.push([Math.floor(t), type, "random"]);
+      points += p;
+      t += 1500 + Math.random() * 1600;
     }
 
     return spawns;
@@ -448,30 +469,19 @@
     ];
 
     for (let id = 1; id <= 10; id++) {
-      const preSpawns = [
-        [2600, Math.random() < 0.5 ? "spirit" : "armored", "random"],
-        [5100, Math.random() < 0.5 ? "spirit" : "armored", "random"],
-        [7600, Math.random() < 0.5 ? "spirit" : "armored", "random"],
-      ];
-      const firstFive = [];
+      const preSpawns = [];
       for (let i = 0; i < 5; i++) {
-        firstFive.push([2600 + i * 1800, Math.random() < 0.6 ? "spirit" : "armored", "random"]);
+        preSpawns.push([2400 + i * 1500, Math.random() < 0.6 ? "spirit" : "armored", "random"]);
       }
       const w1 = buildPointWave(id, 0, 5, 10, false);
       const w2 = buildPointWave(id, 1, 10, 20, id === 10);
-      // First five enemies are always spirit/armored
-      const wave1 = [...firstFive, ...w1];
-
-      if (id === 10) {
-        w2.unshift([4000, "ravana", 2], [5200, "indrajit", 0], [6000, "kumbha", 4]);
-      }
 
       levels.push({
         id,
         name: levelNames[id - 1],
         preSpawns,
         waves: [
-          { label: "Волна 1", spawns: wave1 },
+          { label: "Волна 1", spawns: w1 },
           { label: "Волна 2", spawns: w2 },
         ],
       });
