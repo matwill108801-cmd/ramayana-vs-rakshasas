@@ -1,0 +1,16 @@
+---
+description: After game updates, commit and push to GitHub Pages immediately
+alwaysApply: true
+---
+
+# Auto-update GitHub after game changes
+
+Whenever you finish changing the Ramayana game (`index.html`, `style.css`, `game.js`, `sprites.js`, or related assets):
+
+1. Commit the relevant files (do not commit secrets or large unrelated junk).
+2. Push to `origin` on `master` right away — do not wait to be asked.
+3. Briefly tell the user that GitHub/Pages is updated and remind the public URL if useful:
+   https://matwill108801-cmd.github.io/ramayana-vs-rakshasas/
+
+Use a short commit message focused on why the change was made.
+If push fails, report the error and retry or fix auth.
