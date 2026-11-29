@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Рамаяна vs Ракшасы</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="title-screen" class="title-screen">
+    <div class="title-sky"></div>
+    <div class="title-sun"></div>
+    <div class="title-ayodhya" aria-hidden="true">
+      <div class="ayo-wall"></div>
+      <div class="ayo-tower t1"><span class="ayo-dome"></span><span class="ayo-spire"></span></div>
+      <div class="ayo-tower t2 tall"><span class="ayo-dome gold"></span><span class="ayo-spire"></span></div>
+      <div class="ayo-palace">
+        <span class="ayo-dome gold wide"></span>
+        <span class="ayo-spire"></span>
+        <span class="ayo-window w1"></span>
+        <span class="ayo-window w2"></span>
+        <span class="ayo-window w3"></span>
+      </div>
+      <div class="ayo-tower t3 tall"><span class="ayo-dome gold"></span><span class="ayo-spire"></span></div>
+      <div class="ayo-tower t4"><span class="ayo-dome"></span><span class="ayo-spire"></span></div>
+      <div class="ayo-tower t5"><span class="ayo-dome gold"></span><span class="ayo-spire"></span></div>
+      <div class="ayo-gate"></div>
+      <div class="ayo-banner b1"></div>
+      <div class="ayo-banner b2"></div>
+    </div>
+    <div class="title-hills"></div>
+    <div class="title-lawn"></div>
+
+    <div class="title-logo">
+      <div class="logo-top">РАМАЯНА</div>
+      <div class="logo-vs">против</div>
+      <div class="logo-bottom">РАКШАСОВ</div>
+    </div>
+
+    <div class="title-menu">
+      <button type="button" id="start-btn" class="menu-plaque">
+        <span class="plaque-main">Приключение</span>
+        <span class="plaque-sub">Защита Айодьи</span>
+      </button>
+      <button type="button" id="codex-btn" class="menu-plaque">
+        <span class="plaque-main">Список героев</span>
+        <span class="plaque-sub">свиток сказаний</span>
+      </button>
+      <button type="button" class="menu-plaque dim" disabled>
+        <span class="plaque-main">Выживание</span>
+        <span class="plaque-sub">скоро</span>
+      </button>
+    </div>
+
+    <div class="title-heroes" id="title-heroes"></div>
+    <div class="title-enemies" id="title-enemies"></div>
+    <p class="title-hint">Собирай караталы · Ставь героев · Останови Равану</p>
+  </div>
+
+  <!-- Almanac / Codex -->
+  <div id="codex" class="codex hidden">
+    <div class="codex-panel">
+      <header class="codex-header">
+        <h2>Список героев</h2>
+        <button type="button" id="codex-close" class="codex-close" aria-label="Закрыть">✕</button>
+      </header>
+      <div class="codex-tabs">
+        <button type="button" class="codex-tab active" data-tab="heroes">Герои</button>
+        <button type="button" class="codex-tab" data-tab="enemies">Ракшасы</button>
+      </div>
+      <div class="codex-body">
+        <div id="codex-list" class="codex-list"></div>
+        <div id="codex-detail" class="codex-detail">
+          <div class="codex-portrait" id="codex-portrait"></div>
+          <h3 id="codex-name"></h3>
+          <p class="codex-role" id="codex-role"></p>
+          <p id="codex-desc"></p>
+          <ul id="codex-stats" class="codex-stats"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="overlay" class="overlay hidden">
+    <div class="panel">
+      <h2 id="overlay-title">Победа</h2>
+      <p id="overlay-text"></p>
+      <div class="panel-actions">
+        <button type="button" id="restart-btn" class="btn">Сражаться снова</button>
+        <button type="button" id="overlay-menu-btn" class="btn btn-ghost">В главное меню</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pause-menu" class="overlay pause-overlay hidden">
+    <div class="panel">
+      <h2>Пауза</h2>
+      <p>Битва за Айодью ждёт твоего решения.</p>
+      <div class="panel-actions">
+        <button type="button" id="resume-btn" class="btn">Продолжить</button>
+        <button type="button" id="pause-menu-btn" class="btn btn-ghost">В главное меню</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="app" class="hidden">
+    <header class="top-bar">
+      <div class="karatal-wallet" title="Караталы — энергия дхармы">
+        <span class="karatal-icon" aria-hidden="true"></span>
+        <span id="karatal-count">50</span>
+      </div>
+      <aside id="seed-bank" class="seed-bank"></aside>
+      <div class="stats">
+        <div class="wave-info">Волна <span id="wave-num">1</span> / <span id="wave-total">8</span></div>
+        <div class="progress-wrap">
+          <div id="progress-fill"></div>
+        </div>
+        <button type="button" id="pause-btn" class="hud-btn" title="Пауза (P / Esc)">❚❚</button>
+        <button type="button" id="menu-btn" class="hud-btn" title="В меню">☰</button>
+      </div>
+    </header>
+
+    <main id="battlefield" class="battlefield" aria-label="Поле боя"></main>
+    <div id="shovel" class="shovel" title="Убрать героя"></div>
+    <div id="message" class="message hidden"></div>
+  </div>
+
+  <script src="sprites.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
