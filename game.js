@@ -238,132 +238,341 @@
     },
   };
 
-  function buildWaves() {
+  function buildLevel10BossArmy() {
+    const spawns = [];
+    let t = 2500;
+    // Indrajit top, Ravana center, Kumbhakarna bottom
+    spawns.push([t, "indrajit", 0]);
+    spawns.push([t + 200, "ravana", 2]);
+    spawns.push([t + 400, "kumbha", 4]);
+    t = 10000;
+    const types = ["spirit", "rakshasa", "armored", "asura", "kumbha", "indrajit", "ravana"];
+    types.forEach((type) => {
+      for (let row = 0; row < ROWS; row++) {
+        spawns.push([t, type, row]);
+        t += 350;
+      }
+      t += 1200;
+    });
+    return spawns;
+  }
+
+  function buildLevels() {
     return [
       {
-        label: "Духи леса",
-        spawns: [
-          [8000, "spirit", 2],
-          [16000, "spirit", 0],
-          [22000, "spirit", 4],
-          [30000, "spirit", 1],
-          [36000, "spirit", 3],
+        id: 0,
+        tutorial: true,
+        name: "Обучение",
+        waves: [
+          {
+            label: "Урок Рамы",
+            spawns: [
+              [14000, "spirit", 2],
+              [22000, "spirit", 2],
+              [30000, "spirit", 1],
+            ],
+          },
         ],
       },
       {
-        label: "Ракшасы",
-        spawns: [
-          [4000, "spirit", "random"],
-          [9000, "rakshasa", 1],
-          [14000, "spirit", 3],
-          [18000, "rakshasa", 4],
-          [24000, "spirit", 0],
-          [28000, "rakshasa", 2],
-          [34000, "asura", 2],
+        id: 1,
+        name: "Духи у ворот",
+        waves: [
+          {
+            label: "Волна 1",
+            spawns: [
+              [8000, "spirit", 2],
+              [14000, "spirit", 0],
+              [20000, "spirit", 4],
+              [26000, "spirit", 1],
+            ],
+          },
+          {
+            label: "Волна 2",
+            spawns: [
+              [4000, "spirit", 3],
+              [9000, "spirit", 1],
+              [14000, "spirit", 2],
+              [18000, "spirit", 0],
+              [22000, "spirit", 4],
+              [28000, "spirit", 2],
+            ],
+          },
         ],
       },
       {
-        label: "Быстрые асуры",
-        spawns: [
-          [3000, "asura", 0],
-          [6000, "asura", 4],
-          [10000, "rakshasa", 2],
-          [14000, "spirit", 1],
-          [16000, "asura", 3],
-          [20000, "armored", 2],
-          [25000, "rakshasa", 0],
-          [28000, "asura", 1],
-          [32000, "rakshasa", 4],
+        id: 2,
+        name: "Ракшасы Ланки",
+        waves: [
+          {
+            label: "Волна 1",
+            spawns: [
+              [5000, "spirit", 1],
+              [10000, "rakshasa", 2],
+              [15000, "spirit", 4],
+              [20000, "rakshasa", 0],
+              [26000, "rakshasa", 3],
+            ],
+          },
+          {
+            label: "Волна 2",
+            spawns: [
+              [4000, "rakshasa", 1],
+              [8000, "spirit", 2],
+              [12000, "rakshasa", 4],
+              [16000, "rakshasa", 0],
+              [20000, "spirit", 3],
+              [24000, "rakshasa", 2],
+              [30000, "asura", 2],
+            ],
+          },
         ],
       },
       {
-        label: "Воины Ланки",
-        spawns: [
-          [2000, "rakshasa", "random"],
-          [5000, "armored", 1],
-          [8000, "asura", 3],
-          [11000, "rakshasa", 0],
-          [14000, "armored", 4],
-          [17000, "spirit", 2],
-          [20000, "asura", 2],
-          [23000, "armored", 2],
-          [27000, "rakshasa", 1],
-          [30000, "rakshasa", 3],
+        id: 3,
+        name: "Быстрые асуры",
+        waves: [
+          {
+            label: "Волна 1",
+            spawns: [
+              [4000, "asura", 0],
+              [7000, "asura", 4],
+              [11000, "rakshasa", 2],
+              [16000, "asura", 1],
+              [21000, "spirit", 3],
+              [26000, "asura", 2],
+            ],
+          },
+          {
+            label: "Волна 2",
+            spawns: [
+              [3000, "asura", 1],
+              [5500, "asura", 3],
+              [9000, "rakshasa", 0],
+              [12000, "asura", 4],
+              [16000, "armored", 2],
+              [21000, "asura", 2],
+              [26000, "rakshasa", 1],
+              [30000, "asura", 0],
+            ],
+          },
         ],
       },
       {
-        label: "Кумбхакарна просыпается",
-        spawns: [
-          [3000, "rakshasa", 0],
-          [5000, "rakshasa", 4],
-          [8000, "kumbha", 2],
-          [12000, "asura", 1],
-          [14000, "asura", 3],
-          [18000, "armored", 0],
-          [20000, "armored", 4],
-          [24000, "rakshasa", 2],
-          [28000, "spirit", "random"],
-          [30000, "spirit", "random"],
+        id: 4,
+        name: "Воины в броне",
+        waves: [
+          {
+            label: "Волна 1",
+            spawns: [
+              [4000, "rakshasa", 2],
+              [9000, "armored", 1],
+              [14000, "asura", 3],
+              [18000, "armored", 4],
+              [23000, "rakshasa", 0],
+              [28000, "armored", 2],
+            ],
+          },
+          {
+            label: "Волна 2",
+            spawns: [
+              [3000, "armored", 0],
+              [7000, "asura", 1],
+              [11000, "armored", 3],
+              [15000, "rakshasa", 2],
+              [19000, "armored", 4],
+              [23000, "asura", 2],
+              [27000, "armored", 1],
+              [32000, "armored", 2],
+            ],
+          },
         ],
       },
       {
-        label: "Стрелы Индраджита",
-        spawns: [
-          [2000, "indrajit", 1],
-          [5000, "asura", 0],
-          [7000, "asura", 2],
-          [9000, "asura", 4],
-          [12000, "armored", 3],
-          [15000, "indrajit", 3],
-          [18000, "rakshasa", 2],
-          [21000, "asura", 1],
-          [24000, "kumbha", 0],
-          [27000, "armored", 4],
-          [30000, "indrajit", 2],
+        id: 5,
+        name: "Пробуждение великана",
+        waves: [
+          {
+            label: "Волна 1",
+            spawns: [
+              [4000, "rakshasa", 0],
+              [8000, "rakshasa", 4],
+              [12000, "asura", 1],
+              [16000, "armored", 3],
+              [21000, "kumbha", 2],
+              [28000, "spirit", "random"],
+            ],
+          },
+          {
+            label: "Волна 2",
+            spawns: [
+              [3000, "asura", 0],
+              [6000, "asura", 4],
+              [10000, "armored", 1],
+              [14000, "kumbha", 3],
+              [18000, "rakshasa", 2],
+              [22000, "armored", 0],
+              [26000, "kumbha", 2],
+              [32000, "asura", 1],
+            ],
+          },
         ],
       },
       {
-        label: "Осада Айодьи",
-        spawns: [
-          [1500, "asura", 0],
-          [2500, "asura", 1],
-          [3500, "asura", 2],
-          [4500, "asura", 3],
-          [5500, "asura", 4],
-          [9000, "armored", 1],
-          [10000, "armored", 3],
-          [13000, "indrajit", 0],
-          [14000, "indrajit", 4],
-          [17000, "kumbha", 2],
-          [20000, "rakshasa", "random"],
-          [22000, "rakshasa", "random"],
-          [24000, "rakshasa", "random"],
-          [27000, "armored", 2],
-          [30000, "asura", 0],
-          [31000, "asura", 4],
+        id: 6,
+        name: "Чары Индраджита",
+        waves: [
+          {
+            label: "Волна 1",
+            spawns: [
+              [4000, "indrajit", 1],
+              [8000, "asura", 0],
+              [11000, "asura", 4],
+              [15000, "armored", 2],
+              [20000, "indrajit", 3],
+              [26000, "rakshasa", 2],
+            ],
+          },
+          {
+            label: "Волна 2",
+            spawns: [
+              [3000, "asura", 2],
+              [6000, "indrajit", 0],
+              [10000, "armored", 4],
+              [14000, "indrajit", 2],
+              [18000, "kumbha", 1],
+              [22000, "asura", 3],
+              [26000, "indrajit", 4],
+              [31000, "armored", 2],
+            ],
+          },
         ],
       },
       {
-        label: "Равана!",
-        spawns: [
-          [2000, "armored", 0],
-          [3000, "armored", 4],
-          [5000, "indrajit", 1],
-          [6000, "indrajit", 3],
-          [8000, "asura", 2],
-          [10000, "kumbha", 1],
-          [11000, "kumbha", 3],
-          [14000, "ravana", 2],
-          [17000, "rakshasa", 0],
-          [18000, "rakshasa", 4],
-          [20000, "asura", 1],
-          [21000, "asura", 3],
-          [24000, "armored", 2],
-          [27000, "indrajit", 0],
-          [28000, "indrajit", 4],
-          [32000, "asura", "random"],
-          [33000, "asura", "random"],
-          [34000, "asura", "random"],
+        id: 7,
+        name: "Осада стен",
+        waves: [
+          {
+            label: "Волна 1",
+            spawns: [
+              [2500, "asura", 0],
+              [4000, "asura", 2],
+              [5500, "asura", 4],
+              [9000, "armored", 1],
+              [12000, "armored", 3],
+              [16000, "indrajit", 2],
+              [21000, "rakshasa", "random"],
+              [25000, "kumbha", 0],
+            ],
+          },
+          {
+            label: "Волна 2",
+            spawns: [
+              [2000, "asura", 1],
+              [3500, "asura", 3],
+              [7000, "armored", 0],
+              [9000, "armored", 4],
+              [13000, "indrajit", 1],
+              [15000, "indrajit", 3],
+              [19000, "kumbha", 2],
+              [23000, "rakshasa", 2],
+              [27000, "asura", 0],
+              [29000, "asura", 4],
+            ],
+          },
+        ],
+      },
+      {
+        id: 8,
+        name: "Тьма сгущается",
+        waves: [
+          {
+            label: "Волна 1",
+            spawns: [
+              [3000, "armored", 2],
+              [7000, "indrajit", 0],
+              [10000, "indrajit", 4],
+              [14000, "kumbha", 1],
+              [18000, "asura", 3],
+              [22000, "armored", 2],
+              [27000, "kumbha", 3],
+            ],
+          },
+          {
+            label: "Волна 2",
+            spawns: [
+              [2500, "asura", "random"],
+              [5000, "asura", "random"],
+              [8000, "armored", 1],
+              [11000, "armored", 3],
+              [15000, "indrajit", 2],
+              [19000, "kumbha", 0],
+              [22000, "kumbha", 4],
+              [26000, "indrajit", 1],
+              [30000, "armored", 2],
+              [34000, "asura", 2],
+            ],
+          },
+        ],
+      },
+      {
+        id: 9,
+        name: "Перед троном",
+        waves: [
+          {
+            label: "Волна 1",
+            spawns: [
+              [3000, "indrajit", 1],
+              [6000, "indrajit", 3],
+              [10000, "kumbha", 2],
+              [14000, "armored", 0],
+              [16000, "armored", 4],
+              [20000, "asura", 1],
+              [22000, "asura", 3],
+              [27000, "kumbha", 1],
+            ],
+          },
+          {
+            label: "Волна 2",
+            spawns: [
+              [2000, "asura", 0],
+              [3500, "asura", 2],
+              [5000, "asura", 4],
+              [9000, "armored", 1],
+              [11000, "armored", 3],
+              [15000, "indrajit", 0],
+              [17000, "indrajit", 4],
+              [21000, "kumbha", 2],
+              [25000, "indrajit", 2],
+              [29000, "armored", 2],
+              [33000, "asura", "random"],
+            ],
+          },
+        ],
+      },
+      {
+        id: 10,
+        name: "Равана",
+        waves: [
+          {
+            label: "Волна 1 — авангард",
+            spawns: [
+              [3000, "armored", 0],
+              [5000, "armored", 4],
+              [8000, "indrajit", 1],
+              [10000, "indrajit", 3],
+              [13000, "kumbha", 2],
+              [17000, "asura", 0],
+              [19000, "asura", 2],
+              [21000, "asura", 4],
+              [25000, "armored", 1],
+              [27000, "armored", 3],
+            ],
+          },
+          {
+            label: "Волна 2 — Равана и армия Ланки",
+            spawns: buildLevel10BossArmy(),
+          },
         ],
       },
     ];
@@ -381,8 +590,9 @@
     karatalsOnField: [],
     mowers: [],
     burns: [],
-    waveIndex: 0,
-    waves: buildWaves(),
+    levels: buildLevels(),
+    levelIndex: 0,
+    waveInLevel: 0,
     waveStart: 0,
     spawned: new Set(),
     betweenWaves: false,
@@ -394,6 +604,9 @@
     lost: false,
     won: false,
     codexTab: "heroes",
+    tutorial: false,
+    tutorialStep: 0,
+    dialogueOpen: false,
   };
 
   const els = {
@@ -404,7 +617,12 @@
     karatalCount: document.getElementById("karatal-count"),
     waveNum: document.getElementById("wave-num"),
     waveTotal: document.getElementById("wave-total"),
+    levelLabel: document.getElementById("level-label"),
     progress: document.getElementById("progress-fill"),
+    dialogue: document.getElementById("dialogue"),
+    dlgPortrait: document.getElementById("dlg-portrait"),
+    dlgText: document.getElementById("dlg-text"),
+    dlgNext: document.getElementById("dlg-next"),
     overlay: document.getElementById("overlay"),
     overlayTitle: document.getElementById("overlay-title"),
     overlayText: document.getElementById("overlay-text"),
@@ -453,10 +671,26 @@
     showMsg._t = setTimeout(() => els.message.classList.add("hidden"), ms);
   }
 
+  function currentLevel() {
+    return state.levels[state.levelIndex];
+  }
+
+  function currentWave() {
+    const lvl = currentLevel();
+    return lvl?.waves?.[state.waveInLevel] || null;
+  }
+
   function updateUI() {
     els.karatalCount.textContent = Math.floor(state.karatals);
-    els.waveNum.textContent = Math.min(state.waveIndex + 1, state.waves.length);
-    els.waveTotal.textContent = state.waves.length;
+    const lvl = currentLevel();
+    const wavesInLevel = lvl?.waves?.length || 2;
+    if (els.levelLabel) {
+      els.levelLabel.textContent = lvl?.tutorial
+        ? "Обучение"
+        : `Ур. ${lvl?.id ?? state.levelIndex}`;
+    }
+    els.waveNum.textContent = Math.min(state.waveInLevel + 1, wavesInLevel);
+    els.waveTotal.textContent = wavesInLevel;
     const p = state.totalEnemiesPlanned
       ? (state.enemiesKilled / state.totalEnemiesPlanned) * 100
       : 0;
@@ -465,10 +699,19 @@
     document.querySelectorAll(".seed").forEach((el) => {
       const h = HEROES[el.dataset.id];
       const cooling = performance.now() < (el._cooldownUntil || 0);
-      el.classList.toggle("disabled", state.karatals < h.cost || cooling || state.paused);
+      const locked =
+        state.dialogueOpen || state.paused || state.karatals < h.cost || cooling;
+      el.classList.toggle("disabled", locked);
       el.classList.toggle("cooling", cooling);
       el.classList.toggle("selected", state.selected === h.id && !state.shovelMode);
     });
+  }
+
+  function countTotalEnemies() {
+    return state.levels.reduce(
+      (n, lvl) => n + lvl.waves.reduce((wSum, w) => wSum + w.spawns.length, 0),
+      0
+    );
   }
 
   function buildBank() {
@@ -599,7 +842,7 @@
   }
 
   function onCellClick(row, col) {
-    if (!state.running || state.paused) return;
+    if (!state.running || state.paused || state.dialogueOpen) return;
     const slot = cells[row][col];
 
     if (state.shovelMode) {
@@ -622,6 +865,7 @@
     if (seedEl) seedEl._cooldownUntil = performance.now() + def.cooldown;
     state.selected = null;
     updateUI();
+    checkTutorialHeroPlaced();
   }
 
   function placeHero(def, row, col) {
@@ -712,7 +956,9 @@
     els.field.appendChild(el);
     const k = { el, amount };
     const collect = () => {
-      if (!state.karatalsOnField.includes(k) || state.paused) return;
+      if (!state.karatalsOnField.includes(k) || (state.paused && !state.dialogueOpen)) return;
+      // Allow collecting during tutorial dialogue after karatals spawn
+      if (state.dialogueOpen && !TUTORIAL_LINES[state.tutorialStep]?.spawnKaratal) return;
       state.karatals += amount;
       el.classList.add("collecting");
       state.karatalsOnField = state.karatalsOnField.filter((o) => o !== k);
@@ -885,24 +1131,181 @@
     }
   }
 
-  function startWave(index) {
-    state.waveIndex = index;
+  function startWave() {
     state.waveStart = performance.now();
     state.spawned = new Set();
     state.betweenWaves = false;
-    showMsg(state.waves[index].label, 2200);
+    const wave = currentWave();
+    const lvl = currentLevel();
+    if (!wave) return;
+    const title = lvl?.tutorial
+      ? wave.label
+      : `Уровень ${lvl.id}: ${wave.label}`;
+    showMsg(title, 2200);
     updateUI();
   }
 
-  function countTotalEnemies() {
-    return state.waves.reduce((n, w) => n + w.spawns.length, 0);
+  function advanceAfterWaveClear() {
+    const lvl = currentLevel();
+    if (!lvl) {
+      victory();
+      return;
+    }
+
+    if (state.waveInLevel < lvl.waves.length - 1) {
+      state.betweenWaves = true;
+      showMsg(`Волна ${state.waveInLevel + 1} отражена!`, 1500);
+      setTimeout(() => {
+        if (!state.running || state.lost || state.won) return;
+        state.waveInLevel++;
+        startWave();
+      }, 2500);
+      return;
+    }
+
+    // Level complete
+    if (state.levelIndex >= state.levels.length - 1) {
+      victory();
+      return;
+    }
+
+    state.betweenWaves = true;
+    const finished = lvl.tutorial ? "Обучение пройдено!" : `Уровень ${lvl.id} пройден!`;
+    showMsg(finished, 1800);
+    setTimeout(() => {
+      if (!state.running || state.lost || state.won) return;
+      state.levelIndex++;
+      state.waveInLevel = 0;
+      state.karatals += 25;
+      const next = currentLevel();
+      showMsg(next?.tutorial ? next.name : `Уровень ${next.id}: ${next.name}`, 2000);
+      setTimeout(() => {
+        if (state.running && !state.lost && !state.won) startWave();
+      }, 1800);
+    }, 2200);
+  }
+
+  function sitaLaneFire(hero) {
+    const fire = document.createElement("div");
+    fire.className = "fx-sita-fire";
+    const left = hero.x;
+    const width = Math.max(80, GUTTER() + COLS * CELL_W() - left + 20);
+    fire.style.left = `${left}px`;
+    fire.style.top = `${hero.y - CELL_H() * 0.35}px`;
+    fire.style.width = `${width}px`;
+    fire.style.height = `${CELL_H() * 0.7}px`;
+    for (let i = 0; i < 14; i++) {
+      const p = document.createElement("div");
+      p.className = "fx-flame-particle";
+      p.style.left = `${(i / 13) * 92 + 2}%`;
+      p.style.animationDelay = `${i * 0.04}s`;
+      fire.appendChild(p);
+    }
+    els.field.appendChild(fire);
+    setTimeout(() => fire.remove(), 900);
+  }
+
+  /* ——— Tutorial dialogues (Rama) ——— */
+  const TUTORIAL_LINES = [
+    {
+      text: "Добро пожаловать в Айодью, воин дхармы. Я — Рама. Сейчас научу тебя защищать город.",
+    },
+    {
+      text: "Видишь золотые караталы? Кликай по ним — так копится энергия дхармы. Без неё героев не поставить.",
+      spawnKaratal: true,
+    },
+    {
+      text: "Слева — свиток героев. Сначала поставь Риши: он читает мантры и даёт новые караталы. Стоит 50.",
+      needHero: "rishi",
+    },
+    {
+      text: "Отлично. Теперь поставь Ханумана на ряд — он кидает камни во врагов. Нужно 100 караталов.",
+      needHero: "hanuman",
+    },
+    {
+      text: "Скоро появятся злые духи. Не дай им дойти до храмов слева — это последняя защита ряда.",
+    },
+    {
+      text: "Готовься. После этого урока начнётся настоящая битва за Айодью. Дхарма с тобой!",
+      startCombat: true,
+    },
+  ];
+
+  function showDialogue(index) {
+    state.tutorialStep = index;
+    state.dialogueOpen = true;
+    state.paused = true;
+    const line = TUTORIAL_LINES[index];
+    if (!line || !els.dialogue) return;
+    els.dlgPortrait.innerHTML = spriteTag("rama");
+    els.dlgText.textContent = line.text;
+    els.dialogue.classList.remove("hidden");
+    if (line.spawnKaratal) {
+      spawnKaratal(GUTTER() + CELL_W() * 3, CELL_H() * 2, 25);
+      spawnKaratal(GUTTER() + CELL_W() * 5, CELL_H() * 1.5, 25);
+    }
+    updateUI();
+  }
+
+  function hideDialogue() {
+    state.dialogueOpen = false;
+    els.dialogue?.classList.add("hidden");
+  }
+
+  function advanceTutorialDialogue() {
+    const line = TUTORIAL_LINES[state.tutorialStep];
+    if (!line) return;
+
+    // Current line asks to place a hero: release player to do it
+    if (line.needHero) {
+      const has = state.heroes.some((h) => !h.dead && h.id === line.needHero);
+      if (!has) {
+        hideDialogue();
+        state.paused = false;
+        state.lastTs = performance.now();
+        state._waitHero = line.needHero;
+        state._afterHeroDialogue = state.tutorialStep + 1;
+        showMsg(
+          line.needHero === "rishi" ? "Поставь Риши на клетку" : "Поставь Ханумана на клетку",
+          2000
+        );
+        updateUI();
+        return;
+      }
+    }
+
+    hideDialogue();
+    const next = state.tutorialStep + 1;
+
+    if (line.startCombat || next >= TUTORIAL_LINES.length) {
+      state.paused = false;
+      state.dialogueOpen = false;
+      state.lastTs = performance.now();
+      startWave();
+      updateUI();
+      return;
+    }
+
+    showDialogue(next);
+  }
+
+  function checkTutorialHeroPlaced() {
+    if (!state._waitHero || state.dialogueOpen) return;
+    const has = state.heroes.some((h) => !h.dead && h.id === state._waitHero);
+    if (!has) return;
+    state._waitHero = null;
+    const next = state._afterHeroDialogue ?? state.tutorialStep + 1;
+    state._afterHeroDialogue = null;
+    setTimeout(() => {
+      if (state.running && !state.lost && !state.won) showDialogue(next);
+    }, 500);
   }
 
   function tick(ts) {
     if (!state.running) return;
     requestAnimationFrame(tick);
 
-    if (state.paused) {
+    if (state.paused || state.dialogueOpen) {
       state.lastTs = ts;
       return;
     }
@@ -938,7 +1341,7 @@
     }
 
     if (!state.betweenWaves && !state.won && !state.lost) {
-      const wave = state.waves[state.waveIndex];
+      const wave = currentWave();
       if (wave) {
         const elapsed = ts - state.waveStart;
         wave.spawns.forEach((spawn, i) => {
@@ -949,16 +1352,7 @@
         });
 
         if (state.spawned.size >= wave.spawns.length && state.enemies.length === 0) {
-          if (state.waveIndex >= state.waves.length - 1) {
-            victory();
-            return;
-          }
-          state.betweenWaves = true;
-          showMsg(`Волна ${state.waveIndex + 1} отражена!`, 1500);
-          const next = state.waveIndex + 1;
-          setTimeout(() => {
-            if (state.running && !state.lost && !state.won) startWave(next);
-          }, 2500);
+          advanceAfterWaveClear();
         }
       }
     }
@@ -999,19 +1393,21 @@
         );
         if (enemyNear) {
           hero.firedOnce = true;
-          playAnim(hero, "flame", 500);
+          playAnim(hero, "flame", 700);
+          sitaLaneFire(hero);
           setTimeout(() => {
             if (hero.dead) return;
+            // Burn the whole lane
             state.enemies.forEach((e) => {
-              if (!e.dead && e.row === hero.row && Math.abs(e.x - hero.x) < CELL_W() * 1.5) {
-                hurt(e, hero.damage, { ignoreArmor: true });
+              if (!e.dead && e.row === hero.row && e.x >= hero.x - 20) {
+                hurt(e, hero.damage, { ignoreArmor: true, trueDamage: true });
               }
             });
             hero.el.style.transition = "opacity 0.4s, transform 0.4s";
             hero.el.style.opacity = "0";
             hero.el.style.transform = "scale(1.6)";
             setTimeout(() => removeHero(hero), 400);
-          }, 280);
+          }, 320);
         }
       }
 
@@ -1107,7 +1503,7 @@
   }
 
   function pauseGame() {
-    if (!state.running || state.paused || state.lost || state.won) return;
+    if (!state.running || state.paused || state.dialogueOpen || state.lost || state.won) return;
     state.paused = true;
     state.pauseStarted = performance.now();
     els.pauseMenu?.classList.remove("hidden");
@@ -1116,7 +1512,7 @@
   }
 
   function resumeGame() {
-    if (!state.paused) return;
+    if (!state.paused || state.dialogueOpen) return;
     const pausedFor = performance.now() - (state.pauseStarted || performance.now());
     state.waveStart += pausedFor;
     state.paused = false;
@@ -1132,12 +1528,15 @@
     state.projectiles.forEach((p) => p.el.remove());
     state.karatalsOnField.forEach((k) => k.el.remove());
     state.mowers.forEach((m) => m.el.remove());
-    els.field.querySelectorAll(".fx-breath, .fx-stomp, .fx-freeze, .fx-crush").forEach((n) => n.remove());
+    els.field
+      .querySelectorAll(".fx-breath, .fx-stomp, .fx-freeze, .fx-crush, .fx-sita-fire")
+      .forEach((n) => n.remove());
   }
 
   function goToMenu() {
     state.running = false;
     state.paused = false;
+    state.dialogueOpen = false;
     state.lost = false;
     state.won = false;
     clearMatch();
@@ -1150,7 +1549,9 @@
       burns: [],
       selected: null,
       shovelMode: false,
+      _waitHero: null,
     });
+    hideDialogue();
     els.app.classList.add("hidden");
     els.app.classList.remove("app-paused");
     els.title.classList.remove("hidden");
@@ -1162,7 +1563,9 @@
   function defeat() {
     state.running = false;
     state.paused = false;
+    state.dialogueOpen = false;
     state.lost = true;
+    hideDialogue();
     els.app.classList.remove("app-paused");
     els.pauseMenu?.classList.add("hidden");
     els.overlayTitle.textContent = "Айодья пала…";
@@ -1174,7 +1577,9 @@
   function victory() {
     state.running = false;
     state.paused = false;
+    state.dialogueOpen = false;
     state.won = true;
+    hideDialogue();
     els.app.classList.remove("app-paused");
     els.pauseMenu?.classList.add("hidden");
     els.overlayTitle.textContent = "Победа дхармы!";
@@ -1186,6 +1591,7 @@
 
   function resetGame() {
     clearMatch();
+    hideDialogue();
     Object.assign(state, {
       heroes: [],
       enemies: [],
@@ -1197,14 +1603,21 @@
       selected: null,
       shovelMode: false,
       paused: false,
+      dialogueOpen: false,
       lost: false,
       won: false,
       enemiesSpawned: 0,
       enemiesKilled: 0,
       naturalKaratalTimer: 0,
       lastTs: 0,
-      waves: buildWaves(),
+      levels: buildLevels(),
+      levelIndex: 0,
+      waveInLevel: 0,
+      tutorial: true,
+      tutorialStep: 0,
       totalEnemiesPlanned: 0,
+      _waitHero: null,
+      _afterHeroDialogue: null,
     });
     state.totalEnemiesPlanned = countTotalEnemies();
     document.querySelectorAll(".seed").forEach((el) => {
@@ -1228,11 +1641,12 @@
     buildBank();
     resetGame();
     state.running = true;
-    startWave(0);
     requestAnimationFrame((ts) => {
       state.lastTs = ts;
       tick(ts);
     });
+    // Tutorial starts with Rama's dialogue before combat
+    showDialogue(0);
   }
 
   /* ——— Codex / Список героев ——— */
@@ -1311,7 +1725,7 @@
   // Init
   els.shovel.innerHTML = spriteTag("shovel");
   populateTitle();
-  els.waveTotal.textContent = state.waves.length;
+  els.waveTotal.textContent = "2";
 
   document.getElementById("start-btn")?.addEventListener("click", (e) => {
     e.preventDefault();
@@ -1326,6 +1740,7 @@
   els.menuBtn?.addEventListener("click", pauseGame);
   els.resumeBtn?.addEventListener("click", resumeGame);
   els.pauseMenuBtn?.addEventListener("click", goToMenu);
+  els.dlgNext?.addEventListener("click", advanceTutorialDialogue);
 
   els.codexBtn?.addEventListener("click", openCodex);
   els.codexClose?.addEventListener("click", closeCodex);
@@ -1342,7 +1757,7 @@
   });
 
   els.shovel.addEventListener("click", () => {
-    if (!state.running || state.paused) return;
+    if (!state.running || state.paused || state.dialogueOpen) return;
     state.shovelMode = !state.shovelMode;
     state.selected = null;
     els.shovel.classList.toggle("active", state.shovelMode);

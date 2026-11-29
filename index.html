@@ -114,7 +114,10 @@
       </div>
       <aside id="seed-bank" class="seed-bank"></aside>
       <div class="stats">
-        <div class="wave-info">Волна <span id="wave-num">1</span> / <span id="wave-total">8</span></div>
+        <div class="wave-info">
+          <span id="level-label">Ур. 1</span>
+          · Волна <span id="wave-num">1</span>/<span id="wave-total">2</span>
+        </div>
         <div class="progress-wrap">
           <div id="progress-fill"></div>
         </div>
@@ -126,6 +129,17 @@
     <main id="battlefield" class="battlefield" aria-label="Поле боя"></main>
     <div id="shovel" class="shovel" title="Убрать героя"></div>
     <div id="message" class="message hidden"></div>
+
+    <div id="dialogue" class="dialogue hidden">
+      <div class="dialogue-box">
+        <div class="dialogue-portrait" id="dlg-portrait"></div>
+        <div class="dialogue-body">
+          <div class="dialogue-name">Рама</div>
+          <p id="dlg-text"></p>
+          <button type="button" id="dlg-next" class="btn">Далее</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script src="sprites.js"></script>

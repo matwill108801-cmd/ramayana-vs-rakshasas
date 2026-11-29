@@ -1121,6 +1121,112 @@ body {
   50% { transform: scale(1.12) rotate(3deg); }
 }
 
+.fx-sita-fire {
+  position: absolute;
+  z-index: 11;
+  pointer-events: none;
+  overflow: visible;
+  border-radius: 8px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 80, 0, 0.15),
+    rgba(255, 140, 0, 0.55) 30%,
+    rgba(255, 220, 80, 0.35) 70%,
+    transparent
+  );
+  box-shadow: 0 0 24px rgba(255, 100, 0, 0.55);
+  animation: sita-fire-surge 0.85s ease-out forwards;
+}
+
+@keyframes sita-fire-surge {
+  0% { opacity: 0; transform: scaleX(0.15); transform-origin: left center; }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: scaleX(1); transform-origin: left center; }
+}
+
+.fx-flame-particle {
+  position: absolute;
+  bottom: 10%;
+  width: 10px;
+  height: 22px;
+  border-radius: 40% 40% 20% 20%;
+  background: linear-gradient(180deg, #fff4a0, #ff8a00 45%, #ff3200 100%);
+  animation: flame-lick 0.55s ease-out forwards;
+  filter: drop-shadow(0 0 6px #ff6600);
+}
+
+@keyframes flame-lick {
+  0% { transform: translateY(8px) scale(0.4); opacity: 0; }
+  30% { opacity: 1; transform: translateY(-6px) scale(1.1); }
+  100% { transform: translateY(-28px) scale(0.6); opacity: 0; }
+}
+
+/* Rama tutorial dialogue */
+.dialogue {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(8, 6, 4, 0.45);
+}
+
+.dialogue-box {
+  display: flex;
+  gap: 14px;
+  align-items: stretch;
+  width: min(640px, 96%);
+  padding: 14px 16px;
+  background: linear-gradient(160deg, #3a2410, #1a1208);
+  border: 2px solid var(--gold);
+  border-radius: 10px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+}
+
+.dialogue-portrait {
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #241808;
+  border: 1px solid rgba(240, 215, 140, 0.35);
+  border-radius: 8px;
+}
+
+.dialogue-portrait .pixel-sprite {
+  width: 64px;
+  height: 64px;
+  image-rendering: pixelated;
+}
+
+.dialogue-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.dialogue-name {
+  font-family: Cinzel, serif;
+  color: var(--gold);
+  font-size: 0.95rem;
+  margin-bottom: 6px;
+}
+
+.dialogue-body p {
+  font-size: 0.92rem;
+  line-height: 1.45;
+  margin-bottom: 12px;
+  color: var(--cream);
+}
+
+.dialogue-body .btn {
+  padding: 8px 18px;
+  font-size: 0.85rem;
+}
+
 .unit.hero.anim-toss .pixel-sprite {
   animation: sugriva-toss 0.35s ease-out;
 }
