@@ -364,10 +364,15 @@
     let points = 0;
     let t = 3200 + Math.random() * 1100;
     let heavyEscorted = false;
+    let heavyCount = 0;
+    const heavyCap = levelId <= 4 ? 0 : levelId <= 7 ? 1 : 2;
+    const allowHeavyInWave2 = waveIndex === 1 && levelId >= 5;
 
     const pool = ["spirit", "rakshasa", "asura", "armored"];
-    if (levelId >= 5) pool.push("kumbha");
-    if (levelId >= 6) pool.push("indrajit");
+    if (allowHeavyInWave2 || waveIndex === 0) {
+      if (levelId >= 5) pool.push("kumbha");
+      if (levelId >= 6) pool.push("indrajit");
+    }
 
     if (forceBoss) {
       spawns.push([Math.floor(t), "ravana", 2]);
@@ -379,6 +384,8 @@
       const remaining = budget - points;
       const candidates = pool.filter((type) => {
         const p = ENEMY_POINTS[type];
+        const isHeavy = type === "kumbha" || type === "indrajit";
+        if (isHeavy && heavyCount >= heavyCap) return false;
         if (waveIndex === 0 && (type === "kumbha" || type === "indrajit")) {
           // Reserve 2 cheap escorts if heavy enters wave 1
           return !heavyEscorted && p + 2 <= remaining;
@@ -396,12 +403,14 @@
         spawns.push([Math.floor(t + 1800), Math.random() < 0.5 ? "spirit" : "rakshasa", "random"]);
         points += p + 2;
         heavyEscorted = true;
+        heavyCount++;
         t += 2200 + Math.random() * 1000;
         continue;
       }
 
       spawns.push([Math.floor(t), type, "random"]);
       points += p;
+      if (type === "kumbha" || type === "indrajit") heavyCount++;
       t += 1500 + Math.random() * 1600;
     }
 
@@ -470,11 +479,21 @@
 
     for (let id = 1; id <= 10; id++) {
       const preSpawns = [];
-      for (let i = 0; i < 5; i++) {
-        preSpawns.push([2400 + i * 1500, Math.random() < 0.6 ? "spirit" : "armored", "random"]);
+      const preCount = id <= 3 ? 3 : id <= 7 ? 4 : 5;
+      const armoredChance = id <= 3 ? 0.2 : id <= 7 ? 0.4 : 0.55;
+      for (let i = 0; i < preCount; i++) {
+        preSpawns.push([
+          2400 + i * 1550,
+          Math.random() < armoredChance ? "armored" : "spirit",
+          "random",
+        ]);
       }
-      const w1 = buildPointWave(id, 0, 5, 10, false);
-      const w2 = buildPointWave(id, 1, 10, 20, id === 10);
+      const w1Min = id <= 3 ? 5 : id <= 7 ? 6 : 7;
+      const w1Max = id <= 3 ? 8 : id <= 7 ? 9 : 10;
+      const w2Min = id <= 3 ? 8 : id <= 7 ? 10 : 12;
+      const w2Max = id <= 3 ? 14 : id <= 7 ? 17 : 20;
+      const w1 = buildPointWave(id, 0, w1Min, w1Max, false);
+      const w2 = buildPointWave(id, 1, w2Min, w2Max, id === 10);
 
       levels.push({
         id,
@@ -1342,6 +1361,7 @@
 
     if (state.waveInLevel < lvl.waves.length - 1) {
       state.betweenWaves = true;
+      state.karatals += 20;
       showMsg(`Волна ${state.waveInLevel + 1} отражена!`, 1500);
       setTimeout(() => {
         if (!state.running || state.lost || state.won) return;
@@ -1969,6 +1989,11 @@
     });
     const lvl = currentLevel();
     state.tutorial = !!lvl?.tutorial;
+    if (!state.tutorial) {
+      // Small economy scaling so mid/late levels stay playable.
+      const bonus = state.sandboxMode ? 50 : Math.min(35, Math.max(0, lvl.id - 1) * 4);
+      state.karatals = 50 + bonus;
+    }
     state.preWaveSpawns = lvl?.preSpawns ? [...lvl.preSpawns] : [];
     state.totalEnemiesPlanned = countLevelEnemies(lvl);
     document.querySelectorAll(".seed").forEach((el) => {
