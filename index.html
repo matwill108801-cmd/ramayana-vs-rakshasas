@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=16" />
+  <link rel="stylesheet" href="style.css?v=17" />
 </head>
 <body>
   <div id="boot-error" class="boot-error hidden" role="alert"></div>
@@ -60,9 +60,26 @@
       </button>
     </div>
 
+    <button type="button" id="news-btn" class="news-btn" aria-label="Что нового">
+      <span class="news-btn-icon" aria-hidden="true">✦</span>
+      <span>Что нового</span>
+      <span class="news-dot hidden" id="news-dot" aria-hidden="true"></span>
+    </button>
+
     <div class="title-heroes" id="title-heroes"></div>
     <div class="title-enemies" id="title-enemies"></div>
     <p class="title-hint">Собирай караталы · Ставь героев · Останови Равану</p>
+  </div>
+
+  <!-- What's new -->
+  <div id="news-screen" class="select-screen hidden">
+    <div class="select-panel news-panel">
+      <header class="select-header">
+        <h2>Что нового</h2>
+        <button type="button" id="news-back" class="codex-close" aria-label="Закрыть">✕</button>
+      </header>
+      <div id="news-list" class="news-list"></div>
+    </div>
   </div>
 
   <!-- Save / restore progress -->
@@ -213,8 +230,8 @@
     </div>
   </div>
 
-  <script src="sprites.js?v=16"></script>
-  <script src="game.js?v=16"></script>
+  <script src="sprites.js?v=17"></script>
+  <script src="game.js?v=17"></script>
   <noscript>Включи JavaScript, иначе игра не запустится.</noscript>
 </body>
 </html>

@@ -19,6 +19,39 @@
   }
 
   const SAVE_KEY = "ramayana_progress_v1";
+  const NEWS_SEEN_KEY = "ramayana_news_seen";
+  const GAME_VERSION = "1.6";
+  // Newest first. Keep entries short and player-facing (not git commit messages).
+  const NEWS = [
+    {
+      version: "1.6",
+      title: "Песочница и сохранения",
+      items: [
+        "Песочница: свободная расстановка героев и врагов. Лопата убирает и тех и других.",
+        "Сохранение: код прогресса для переноса на другое устройство. Подделать код нельзя.",
+        "Меню «Что нового» в главном экране.",
+      ],
+    },
+    {
+      version: "1.5",
+      title: "Экономика и баланс",
+      items: [
+        "Каждый уровень кампании начинается с 100 караталов.",
+        "Во время подготовки небесные караталы не падают.",
+        "Бонус между волнами зависит от оставшихся храмов: чем их меньше, тем больше помощь (от +25 до +100).",
+        "Первый уровень — только злые духи. Ракшасы со 2 уровня, асуры с 3, броня с 4.",
+      ],
+    },
+    {
+      version: "1.4",
+      title: "Уровни и бой",
+      items: [
+        "Выбор уровня и открытие героев по мере прохождения.",
+        "10 секунд подготовки перед первой волной.",
+        "Индраджит: град стрел бьёт по 3 героям. Равана призывает воинов через 45 с, клонов не больше трёх.",
+      ],
+    },
+  ];
   const MAX_TEAM = 5;
   const PREP_MS = 10000;
   const ENEMY_POINTS = {
@@ -2278,6 +2311,46 @@
       : "Доступно после прохождения кампании";
   }
 
+  function hasUnseenNews() {
+    try {
+      return localStorage.getItem(NEWS_SEEN_KEY) !== GAME_VERSION;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function refreshNewsDot() {
+    const dot = document.getElementById("news-dot");
+    if (dot) dot.classList.toggle("hidden", !hasUnseenNews());
+  }
+
+  function renderNews() {
+    const list = document.getElementById("news-list");
+    if (!list) return;
+    list.innerHTML = NEWS.map((entry) => {
+      const tag = entry.version === GAME_VERSION ? `<span class="news-tag">текущая</span>` : "";
+      const items = entry.items.map((text) => `<li>${text}</li>`).join("");
+      return `
+        <section class="news-entry">
+          <h3>v${entry.version} · ${entry.title} ${tag}</h3>
+          <ul>${items}</ul>
+        </section>`;
+    }).join("");
+  }
+
+  function openNews() {
+    renderNews();
+    document.getElementById("news-screen")?.classList.remove("hidden");
+    try {
+      localStorage.setItem(NEWS_SEEN_KEY, GAME_VERSION);
+    } catch (_) {}
+    refreshNewsDot();
+  }
+
+  function closeNews() {
+    document.getElementById("news-screen")?.classList.add("hidden");
+  }
+
   function setSaveFeedback(text, ok = false) {
     if (!els.saveFeedback) return;
     els.saveFeedback.textContent = text || "";
@@ -2285,6 +2358,7 @@
   }
 
   function refreshSaveUi() {
+    refreshNewsDot();
     const progress = loadProgress();
     state.progress = progress;
     if (els.saveBtnSub) els.saveBtnSub.textContent = progressLabel(progress.maxCleared);
@@ -2637,6 +2711,14 @@
       e.preventDefault();
       openSaveScreen();
     });
+    document.getElementById("news-btn")?.addEventListener("click", (e) => {
+      e.preventDefault();
+      openNews();
+    });
+    document.getElementById("news-back")?.addEventListener("click", closeNews);
+    document.getElementById("news-screen")?.addEventListener("click", (e) => {
+      if (e.target.id === "news-screen") closeNews();
+    });
     els.saveBack?.addEventListener("click", closeSaveScreen);
     els.saveExportBtn?.addEventListener("click", (e) => {
       e.preventDefault();
@@ -2718,6 +2800,11 @@
     if (e.key === "Escape") {
       if (!els.codex?.classList.contains("hidden")) {
         closeCodex();
+        return;
+      }
+      const newsScreen = document.getElementById("news-screen");
+      if (newsScreen && !newsScreen.classList.contains("hidden")) {
+        closeNews();
         return;
       }
       if (els.saveScreen && !els.saveScreen.classList.contains("hidden")) {
