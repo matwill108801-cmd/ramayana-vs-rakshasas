@@ -520,6 +520,20 @@
     "boulder",
   ];
 
+  // Each campaign level gets its own place and field colours (theme id → CSS).
+  const LOCATIONS = [
+    { theme: "gate", place: "Лес у ворот Айодьи" },
+    { theme: "jungle", place: "Джунгли Ланки" },
+    { theme: "dune", place: "Пустошь Дандаки" },
+    { theme: "stone", place: "Каменная дорога" },
+    { theme: "gorge", place: "Ущелье Кумбхакарны" },
+    { theme: "swamp", place: "Туманное болото" },
+    { theme: "fire", place: "Стены Ланки в огне" },
+    { theme: "night", place: "Ночной лес" },
+    { theme: "throne", place: "Чертог Раваны" },
+    { theme: "lava", place: "Пылающая Ланка" },
+  ];
+
   function buildLevels(mode = "campaign") {
     if (mode === "sandbox") {
       return [
@@ -527,6 +541,8 @@
           id: 99,
           name: "Песочница",
           sandbox: true,
+          theme: "sandbox",
+          place: "Песочница",
           preSpawns: [],
           waves: [{ label: "Песочница", spawns: [] }],
         },
@@ -538,6 +554,8 @@
         id: 0,
         tutorial: true,
         name: "Обучение",
+        theme: "gate",
+        place: LOCATIONS[0].place,
         preSpawns: [],
         waves: [
           {
@@ -592,9 +610,12 @@
       const w1 = buildPointWave(id, 0, w1Min, w1Max, false);
       const w2 = buildPointWave(id, 1, w2Min, w2Max, id === 10);
 
+      const loc = LOCATIONS[id - 1];
       levels.push({
         id,
         name: levelNames[id - 1],
+        theme: loc.theme,
+        place: loc.place,
         preSpawns,
         waves: [
           { label: "Волна 1", spawns: w1 },
@@ -1577,6 +1598,13 @@
     clearTimeout(showMsg._t);
   }
 
+  function applyLocation(lvl) {
+    const theme = lvl?.theme || "gate";
+    if (els.field) els.field.dataset.theme = theme;
+    const placeEl = document.getElementById("place-label");
+    if (placeEl) placeEl.textContent = lvl?.place || "";
+  }
+
   function countStandingTemples() {
     return state.mowers.filter((m) => m && !m.used).length;
   }
@@ -2238,6 +2266,7 @@
     });
     const lvl = currentLevel();
     state.tutorial = !!lvl?.tutorial;
+    applyLocation(lvl);
     // Same opening economy every level; later pressure is handled by waves, not start cash.
     state.karatals = state.sandboxMode ? 9999 : 100;
     state.preWaveSpawns = lvl?.preSpawns ? [...lvl.preSpawns] : [];
