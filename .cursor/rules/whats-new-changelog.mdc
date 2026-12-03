@@ -1,0 +1,20 @@
+---
+description: Add player-facing "Что нового" entries for big Ramayana game changes
+alwaysApply: true
+---
+
+# Что нового (in-game changelog)
+
+When you finish a **big** change to the Ramayana game (`index.html`, `style.css`, `game.js`, `sprites.js`):
+
+1. Add a new entry at the top of the `NEWS` array in `game.js`:
+   - `version`: bump from the previous `GAME_VERSION` (e.g. `1.6` → `1.7`).
+   - `title`: short Russian headline for the update (2–4 words).
+   - `items`: 2–4 short Russian bullets written for players, not git commit messages.
+2. Set `GAME_VERSION` in `game.js` to the same new version.
+3. Bump `?v=` on `style.css`, `sprites.js`, and `game.js` in `index.html` as usual.
+4. Mention in the final reply that the "Что нового" entry was added.
+
+**Big change** = a new mode, new level or location, new hero/enemy/mechanic, economy or balance change players will notice, save/progress changes, or a noticeable UI change.
+
+**Not big** = small visual tweaks, colour adjustments, typo fixes, bug fixes that don't change how the game plays. Do not add entries or bump the version for these.
